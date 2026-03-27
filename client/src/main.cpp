@@ -1,3 +1,11 @@
-//
-// Created by noah on 27/03/2026.
-//
+/*
+** EPITECH PROJECT, 2026
+** MyTeams
+** File description:
+** main
+*/
+
+
+int main() {
+  return 0;
+}
