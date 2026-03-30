@@ -1,2 +1,6 @@
 *.pdf
-.idea/
+/.idea/
+/build/
+/.cache
+myteams_cli
+myteams_server
