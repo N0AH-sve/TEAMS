@@ -1,0 +1,46 @@
+name: Linter
+
+on:
+  pull_request:
+    branches: [ "**" ]
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  cpp-linter:
+    runs-on: ubuntu-latest
+    container: 'epitechcontent/epitest-docker'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Bear and Linter tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y bear clang-format-18 clang-tidy-18
+
+      - name: Generate Compilation Database
+        run: |
+          make fclean || true
+          bear -- make
+          ls -l compile_commands.json
+
+      - name: Run cpp-linter
+        uses: cpp-linter/cpp-linter-action@v2
+        id: linter
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          version: '18'
+          style: 'file'
+          database: '.'
+          thread-comments: true
+
+      - name: Fail fast if checks failed
+        if: steps.linter.outputs.checks-failed > 0
+        run: exit 1

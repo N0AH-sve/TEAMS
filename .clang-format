@@ -1,0 +1,7 @@
+Language: Cpp
+Standard: c++20
+BasedOnStyle: Google
+AccessModifierOffset: -2
+IndentWidth: 4
+InsertNewlineAtEOF: true
+Cpp11BracedListStyle: true
