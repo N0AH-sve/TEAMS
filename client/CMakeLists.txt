@@ -1,5 +1,5 @@
 set(CLIENT_SOURCES
-        src/main.cpp
+        main.cpp
 )
 
 add_executable(myteams_cli ${CLIENT_SOURCES})
