@@ -10,6 +10,7 @@ class Server {
     explicit Server(uint16_t port);
 
     void run();
+    void close();
 
   private:
     int _listen_fd;
