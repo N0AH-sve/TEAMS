@@ -1,0 +1,13 @@
+#pragma once
+
+#include <cstdint>
+
+#define MTP_SIGNATURE 0x4D54
+#define MTP_MAX_PAYLOAD_LENGTH 65535
+#define MPT_HEADER_LENGTH 12
+
+#define UUID_LENGTH 37
+
+#define MAX_NAME_LENGTH 32
+#define MAX_DESCRIPTION_LENGTH 255
+#define MAX_BODY_LENGTH 512
