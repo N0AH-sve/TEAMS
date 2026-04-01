@@ -4,6 +4,7 @@
 
 #include "Protocol.hpp"
 
+namespace client {
 class EventReceiver {
   public:
     void handle(const mtp_header_t &header, const uint8_t *payload);
@@ -35,3 +36,4 @@ class EventReceiver {
 
     void _onError(const mtp_header_t &header, const uint8_t *payload);
 };
+}  // namespace client

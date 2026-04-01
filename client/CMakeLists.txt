@@ -1,5 +1,9 @@
 set(CLIENT_SOURCES
         main.cpp
+        Client.hpp
+        Context.hpp
+        EventHandler.hpp
+        Client.cpp
 )
 
 add_executable(myteams_cli ${CLIENT_SOURCES})
