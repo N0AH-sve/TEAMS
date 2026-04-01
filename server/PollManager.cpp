@@ -1,0 +1,25 @@
+#include "PollManager.hpp"
+
+#include <algorithm>
+
+void PollManager::addFd(const int fd, const short events) {
+    if (fd < 0 || containsFd(fd)) {
+        return;
+    }
+    _fds.push_back({fd, events, 0});
+}
+
+void PollManager::removeFd(const int fd) {
+    std::erase_if(_fds, [fd](const pollfd &entry) { return entry.fd == fd; });
+}
+
+int PollManager::wait(const int timeoutMs) {
+    return poll(_fds.data(), _fds.size(), timeoutMs);
+}
+
+std::vector<pollfd> &PollManager::fds() { return _fds; }
+
+bool PollManager::containsFd(const int fd) {
+    return std::ranges::any_of(
+        _fds, [fd](const pollfd &entry) { return entry.fd == fd; });
+}
