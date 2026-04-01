@@ -1,5 +1,7 @@
 #pragma once
 
+#include <netinet/in.h>
+
 #include "Constants.hpp"
 
 enum PacketType : uint8_t {
@@ -259,3 +261,21 @@ typedef struct {
 } evt_user_status_t;
 
 #pragma pack(pop)
+
+static mtp_header_t networkToHostHeader(mtp_header_t header) {
+    header.signature = ntohs(header.signature);
+    header.command_code = ntohs(header.command_code);
+    header.status_code = ntohs(header.status_code);
+    header.payload_length = ntohl(header.payload_length);
+
+    return header;
+}
+
+static mtp_header_t hostToNetworkHeader(mtp_header_t header) {
+    header.signature = htons(header.signature);
+    header.command_code = htons(header.command_code);
+    header.status_code = htons(header.status_code);
+    header.payload_length = htonl(header.payload_length);
+
+    return header;
+}
