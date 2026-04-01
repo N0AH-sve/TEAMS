@@ -51,7 +51,8 @@ class DataStore {
         const std::string& userId) const;
 
     bool isInTeam(const std::string& userId, const std::string& teamId);
-    bool isChannelInTeam(const std::string& channelId, const std::string& teamId);
+    bool isChannelInTeam(const std::string& channelId,
+                         const std::string& teamId);
 
     std::vector<std::shared_ptr<User>> getUsersByTeam(
         const std::string& teamId);
@@ -61,7 +62,8 @@ class DataStore {
     bool addTeam(const std::shared_ptr<Team>& team);
     bool addChannel(const std::shared_ptr<Channel>& channel);
     bool addThread(const std::shared_ptr<Thread>& thread);
-    bool addReply(const std::string& replyId, const std::shared_ptr<Reply>& reply);
+    bool addReply(const std::string& replyId,
+                  const std::shared_ptr<Reply>& reply);
     bool addPrivateMessage(const PrivateMessage& message);
 
     bool removeUser(const std::string& userId);
@@ -70,7 +72,8 @@ class DataStore {
     bool removeThread(const std::string& threadId);
     bool removeReply(const std::string& replyId);
 
-    bool subscribeUserToTeam(const std::string& userId, const std::string& teamId);
+    bool subscribeUserToTeam(const std::string& userId,
+                             const std::string& teamId);
     bool unsubscribeUserFromTeam(const std::string& userId,
                                  const std::string& teamId);
 };
