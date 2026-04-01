@@ -1,5 +1,6 @@
 #pragma once
 
+#include <memory>
 #include <unordered_map>
 #include <vector>
 
@@ -12,12 +13,64 @@
 
 class DataStore {
   public:
-    std::unordered_map<std::string, User> users;
-    std::unordered_map<std::string, Team> teams;
-    std::unordered_map<std::string, Channel> channels;
-    std::unordered_map<std::string, Thread> threads;
-    std::unordered_map<std::string, Reply> replies;
+    std::unordered_map<std::string, std::shared_ptr<User>> users;
+    std::unordered_map<std::string, std::shared_ptr<Team>> teams;
+    std::unordered_map<std::string, std::shared_ptr<Channel>> channels;
+    std::unordered_map<std::string, std::shared_ptr<Thread>> threads;
+    std::unordered_map<std::string, std::shared_ptr<Reply>> replies;
     std::vector<PrivateMessage> messages;
 
-    // On peut mettre des fonctions query type DB ici
+    std::shared_ptr<User> findUserById(const std::string& id);
+    std::shared_ptr<User> findUserByName(const std::string& name);
+    bool userExists(const std::string& userId) const;
+
+    std::shared_ptr<Team> findTeamById(const std::string& id);
+    std::shared_ptr<Team> findTeamByName(const std::string& name);
+    bool teamExists(const std::string& teamId) const;
+
+    std::shared_ptr<Channel> findChannelById(const std::string& id);
+    std::shared_ptr<Channel> findChannelByName(const std::string& name,
+                                               const std::string& teamId);
+    bool channelExists(const std::string& channelId) const;
+    std::vector<std::shared_ptr<Channel>> getChannelsByTeam(
+        const std::string& teamId);
+
+    std::shared_ptr<Thread> findThreadById(const std::string& id);
+    bool threadExists(const std::string& threadId) const;
+    std::vector<std::shared_ptr<Thread>> getThreadsByChannel(
+        const std::string& channelId);
+
+    std::shared_ptr<Reply> findReplyById(const std::string& id);
+    bool replyExists(const std::string& replyId) const;
+    std::vector<std::shared_ptr<Reply>> getRepliesByThread(
+        const std::string& threadId);
+
+    std::vector<PrivateMessage> getMessagesBetweenUsers(
+        const std::string& userId1, const std::string& userId2) const;
+    std::vector<PrivateMessage> getUserMessages(
+        const std::string& userId) const;
+
+    bool isInTeam(const std::string& userId, const std::string& teamId);
+    bool isChannelInTeam(const std::string& channelId, const std::string& teamId);
+
+    std::vector<std::shared_ptr<User>> getUsersByTeam(
+        const std::string& teamId);
+    std::vector<std::shared_ptr<Team>> getUserTeams(const std::string& userId);
+
+    bool addUser(const std::shared_ptr<User>& user);
+    bool addTeam(const std::shared_ptr<Team>& team);
+    bool addChannel(const std::shared_ptr<Channel>& channel);
+    bool addThread(const std::shared_ptr<Thread>& thread);
+    bool addReply(const std::string& replyId, const std::shared_ptr<Reply>& reply);
+    bool addPrivateMessage(const PrivateMessage& message);
+
+    bool removeUser(const std::string& userId);
+    bool removeTeam(const std::string& teamId);
+    bool removeChannel(const std::string& channelId);
+    bool removeThread(const std::string& threadId);
+    bool removeReply(const std::string& replyId);
+
+    bool subscribeUserToTeam(const std::string& userId, const std::string& teamId);
+    bool unsubscribeUserFromTeam(const std::string& userId,
+                                 const std::string& teamId);
 };
