@@ -1,6 +1,5 @@
 #include "ClientHandler.hpp"
 
-#include <netinet/in.h>
 #include <sys/types.h>
 #include <unistd.h>
 
@@ -69,10 +68,12 @@ void ClientHandler::send(const int fd, const mtp_header_t& header,
     }
 
     auto& outgoingBuffer = _buffers[fd].outgoing;
-    const auto payloadLength = ntohl(header.payload_length);
+    const auto payloadLength = header.payload_length;
 
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-    const auto* const headerBytes = reinterpret_cast<const uint8_t*>(&header);
+    const auto networkHeader = hostToNetworkHeader(header);
+    const auto* const headerBytes =
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+        reinterpret_cast<const uint8_t*>(&networkHeader);
     const std::span<const std::uint8_t, MTP_HEADER_LENGTH> headerSpan{
         headerBytes, MTP_HEADER_LENGTH};
     outgoingBuffer.insert(outgoingBuffer.end(), headerSpan.begin(),
