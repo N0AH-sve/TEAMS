@@ -13,7 +13,6 @@ class Client {
   private:
     int _socketFd;
     std::string _userUuid;
-    Context _context;
 
     void _onSocketReadable();
     void _onStdinReadable();
