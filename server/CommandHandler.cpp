@@ -2,6 +2,7 @@
 
 #include <cstdint>
 
+#include "ClientHandler.hpp"
 #include "Protocol.hpp"
 #include "model/DataStore.hpp"
 
