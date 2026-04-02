@@ -114,7 +114,13 @@ bool ClientHandler::_tryExtractPacket(const int fd) {
         // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
         reinterpret_cast<const mtp_header_t*>(incomingBuffer.data());
     const auto hostHeader = networkToHostHeader(*networkHeader);
-    if (const auto totalSize = MTP_HEADER_LENGTH + hostHeader.payload_length;
+    const auto payloadLength = hostHeader.payload_length;
+
+    if (payloadLength > MTP_MAX_PAYLOAD_LENGTH) {
+        onDisconnect(fd);
+        return false;
+    }
+    if (const auto totalSize = MTP_HEADER_LENGTH + payloadLength;
         incomingBuffer.size() >= totalSize) {
         const std::vector data(incomingBuffer.begin(),
                                incomingBuffer.begin() + totalSize);
