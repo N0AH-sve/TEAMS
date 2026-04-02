@@ -3,8 +3,8 @@
 #include <cstdint>
 
 #include "ClientHandler.hpp"
+#include "DataStore.hpp"
 #include "Protocol.hpp"
-#include "model/DataStore.hpp"
 
 CommandHandler::CommandHandler(DataStore& store, ClientHandler& handler)
     : _dataStore(store), _clientHandler(handler) {}
