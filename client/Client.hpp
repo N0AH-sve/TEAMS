@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <string>
 
+#include "Context.hpp"
 #include "Protocol.hpp"
 
 class Client {
@@ -13,6 +14,7 @@ class Client {
   private:
     int _socketFd;
     std::string _userUuid;
+    Context _context;
 
     void _onSocketReadable();
     void _onStdinReadable();

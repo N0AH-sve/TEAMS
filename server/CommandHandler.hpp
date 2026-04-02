@@ -1,7 +1,12 @@
 #pragma once
 
-#include "ClientHandler.hpp"
+#include <cstdint>
+#include <functional>
+
 #include "DataStore.hpp"
+#include "Protocol.hpp"
+
+class ClientHandler;
 
 class CommandHandler {
   public:
@@ -10,8 +15,8 @@ class CommandHandler {
     void handle(int fd, const mtp_header_t& header, const uint8_t* payload);
 
   private:
-    DataStore& _dataStore;
-    ClientHandler& _clientHandler;
+    std::reference_wrapper<DataStore> _dataStore;
+    std::reference_wrapper<ClientHandler> _clientHandler;
 
     void _handleLogin(int fd, const uint8_t* payload);
     void _handleLogout(int fd);

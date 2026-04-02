@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <string>
 #include <unordered_map>
 #include <vector>
 
@@ -13,12 +14,32 @@
 
 class DataStore {
   public:
-    std::unordered_map<std::string, std::shared_ptr<User>> users;
-    std::unordered_map<std::string, std::shared_ptr<Team>> teams;
-    std::unordered_map<std::string, std::shared_ptr<Channel>> channels;
-    std::unordered_map<std::string, std::shared_ptr<Thread>> threads;
-    std::unordered_map<std::string, std::shared_ptr<Reply>> replies;
-    std::vector<PrivateMessage> messages;
+    const std::unordered_map<std::string, std::shared_ptr<User>>& getUsers()
+        const;
+    const std::unordered_map<std::string, std::shared_ptr<Team>>& getTeams()
+        const;
+    const std::unordered_map<std::string, std::shared_ptr<Channel>>&
+    getChannels() const;
+    const std::unordered_map<std::string, std::shared_ptr<Thread>>& getThreads()
+        const;
+    const std::unordered_map<std::string, std::shared_ptr<Reply>>& getReplies()
+        const;
+    const std::vector<PrivateMessage>& getMessages() const;
+
+    void setUsers(
+        const std::unordered_map<std::string, std::shared_ptr<User>>& newUsers);
+    void setTeams(
+        const std::unordered_map<std::string, std::shared_ptr<Team>>& newTeams);
+    void setChannels(
+        const std::unordered_map<std::string, std::shared_ptr<Channel>>&
+            newChannels);
+    void setThreads(
+        const std::unordered_map<std::string, std::shared_ptr<Thread>>&
+            newThreads);
+    void setReplies(
+        const std::unordered_map<std::string, std::shared_ptr<Reply>>&
+            newReplies);
+    void setMessages(const std::vector<PrivateMessage>& newMessages);
 
     std::shared_ptr<User> findUserById(const std::string& id);
     std::shared_ptr<User> findUserByName(const std::string& name);
@@ -76,4 +97,12 @@ class DataStore {
                              const std::string& teamId);
     bool unsubscribeUserFromTeam(const std::string& userId,
                                  const std::string& teamId);
+
+  private:
+    std::unordered_map<std::string, std::shared_ptr<User>> users;
+    std::unordered_map<std::string, std::shared_ptr<Team>> teams;
+    std::unordered_map<std::string, std::shared_ptr<Channel>> channels;
+    std::unordered_map<std::string, std::shared_ptr<Thread>> threads;
+    std::unordered_map<std::string, std::shared_ptr<Reply>> replies;
+    std::vector<PrivateMessage> messages;
 };

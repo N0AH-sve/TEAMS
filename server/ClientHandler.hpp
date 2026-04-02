@@ -1,17 +1,21 @@
 #pragma once
 
+#include <cstddef>
+#include <cstdint>
 #include <unordered_map>
 #include <vector>
 
 #include "CommandHandler.hpp"
 #include "Protocol.hpp"
 
+class DataStore;
+
 struct ClientBuffer {
     std::vector<uint8_t> incoming;
     std::vector<uint8_t> outgoing;
 };
 
-enum class WriteStatus { DONE, PENDING, ERROR };
+enum class WriteStatus : uint8_t { DONE, PENDING, ERROR };
 
 class ClientHandler {
   public:

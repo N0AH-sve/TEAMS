@@ -1,7 +1,17 @@
 #include "ClientHandler.hpp"
 
-#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <sys/types.h>
 #include <unistd.h>
+
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <vector>
+
+#include "Constants.hpp"
+#include "Protocol.hpp"
+#include "model/DataStore.hpp"
 
 ClientHandler::ClientHandler(DataStore& store)
     : _commandHandler(store, *this) {}
@@ -14,19 +24,24 @@ void ClientHandler::onReadable(const int fd) {
     if (!_buffers.contains(fd)) {
         return;
     }
-    uint8_t tmpBuffer[READ_BUFFER_SIZE];
-    const ssize_t bytesRead = read(fd, tmpBuffer, READ_BUFFER_SIZE);
+    auto& incomingBuffer = _buffers[fd].incoming;
+    const size_t oldSize = incomingBuffer.size();
+
+    incomingBuffer.resize(oldSize + READ_BUFFER_SIZE);
+    auto newSpace = std::span(incomingBuffer).subspan(oldSize);
+
+    const ssize_t bytesRead = read(fd, newSpace.data(), newSpace.size());
 
     if (bytesRead <= 0) {
+        incomingBuffer.resize(oldSize);
         onDisconnect(fd);
         return;
     }
 
-    auto& incomingBuffer = _buffers[fd].incoming;
-    incomingBuffer.insert(incomingBuffer.end(), tmpBuffer,
-                          tmpBuffer + bytesRead);
+    incomingBuffer.resize(oldSize + bytesRead);
 
-    while (_tryExtractPacket(fd));
+    while (_tryExtractPacket(fd)) {
+    }
 }
 
 WriteStatus ClientHandler::onWritable(const int fd) {
@@ -56,22 +71,30 @@ void ClientHandler::send(const int fd, const mtp_header_t& header,
     auto& outgoingBuffer = _buffers[fd].outgoing;
     const auto payloadLength = ntohl(header.payload_length);
 
-    const auto serializedHeader = reinterpret_cast<const uint8_t*>(&header);
-    outgoingBuffer.insert(outgoingBuffer.end(), serializedHeader,
-                          serializedHeader + MTP_HEADER_LENGTH);
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+    const auto* const headerBytes = reinterpret_cast<const uint8_t*>(&header);
+    const std::span<const std::uint8_t, MTP_HEADER_LENGTH> headerSpan{
+        headerBytes, MTP_HEADER_LENGTH};
+    outgoingBuffer.insert(outgoingBuffer.end(), headerSpan.begin(),
+                          headerSpan.end());
 
     if (payload == nullptr || payloadLength <= 0) {
         return;
     }
-    const auto serializedPayload = static_cast<const uint8_t*>(payload);
-    outgoingBuffer.insert(outgoingBuffer.end(), serializedPayload,
-                          serializedPayload + payloadLength);
+    const auto* const payloadBytes = static_cast<const uint8_t*>(payload);
+    const std::span payloadSpan{payloadBytes, payloadLength};
+    outgoingBuffer.insert(outgoingBuffer.end(), payloadSpan.begin(),
+                          payloadSpan.end());
 }
 
 void ClientHandler::_processPacket(const int fd, const uint8_t* data) {
-    const auto networkHeader = reinterpret_cast<const mtp_header_t*>(data);
+    const auto* const networkHeader =
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+        reinterpret_cast<const mtp_header_t*>(data);
     const auto hostHeader = networkToHostHeader(*networkHeader);
     const uint8_t* payload =
+
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
         hostHeader.payload_length == 0 ? nullptr : data + MTP_HEADER_LENGTH;
 
     _commandHandler.handle(fd, hostHeader, payload);
@@ -86,7 +109,8 @@ bool ClientHandler::_tryExtractPacket(const int fd) {
         return false;
     }
 
-    const auto networkHeader =
+    const auto* const networkHeader =
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
         reinterpret_cast<const mtp_header_t*>(incomingBuffer.data());
     const auto hostHeader = networkToHostHeader(*networkHeader);
     if (const auto totalSize = MTP_HEADER_LENGTH + hostHeader.payload_length;

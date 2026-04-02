@@ -1,12 +1,15 @@
 #include "PollManager.hpp"
 
+#include <sys/poll.h>
+
 #include <algorithm>
+#include <vector>
 
 void PollManager::addFd(const int fd, const short events) {
     if (fd < 0 || containsFd(fd)) {
         return;
     }
-    _fds.push_back({fd, events, 0});
+    _fds.push_back({.fd = fd, .events = events, .revents = 0});
 }
 
 void PollManager::removeFd(const int fd) {

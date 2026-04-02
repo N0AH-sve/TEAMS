@@ -8,7 +8,7 @@
 #ifndef LIB_MYTEAMS_LOGGING_CLIENT_H
 #define LIB_MYTEAMS_LOGGING_CLIENT_H
 
-#include <time.h>
+#include <ctime>
 
 /*
 ** The functions that have event in their name are called when you receive
@@ -290,7 +290,7 @@ int client_error_unknown_user(char const* user_uuid);
 ** Commands:
 ** Everything except /login
 **/
-int client_error_unauthorized(void);
+int client_error_unauthorized();
 
 /**
 ** @brief Must be called when the user try to do an action and the resource
@@ -303,7 +303,7 @@ int client_error_unauthorized(void);
 ** /create "channel_name" "channel_description"
 ** /create "thread_title" "thread_body"
 **/
-int client_error_already_exist(void);
+int client_error_already_exist();
 
 /**
 ** @brief Must be called when you requested an individual user

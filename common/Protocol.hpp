@@ -2,15 +2,17 @@
 
 #include <netinet/in.h>
 
+#include <cstdint>
+
 #include "Constants.hpp"
 
-enum PacketType : uint8_t {
+enum class PacketType : uint8_t {
     PACKET_REQUEST = 0x01,
     PACKET_RESPONSE = 0x02,
     PACKET_EVENT = 0x03
 };
 
-enum CommandCode : uint16_t {
+enum class CommandCode : uint16_t {
     CMD_LOGIN = 0x0001,
     CMD_LOGOUT = 0x0002,
 
@@ -48,7 +50,8 @@ enum CommandCode : uint16_t {
     EVT_USER_LOGGED_OUT = 0x0106
 };
 
-enum StatusCode : uint16_t {
+// NOLINTNEXTLINE(performance-enum-size)
+enum class StatusCode : uint16_t {
     STATUS_OK = 0x0000,
     STATUS_ERROR_UNKNOWN = 0x0001,
     STATUS_ERROR_NOT_LOGGED_IN = 0x0002,
@@ -61,181 +64,182 @@ enum StatusCode : uint16_t {
 };
 
 #pragma pack(push, 1)
-typedef struct {
+// NOLINTBEGIN(modernize-avoid-c-arrays, cppcoreguidelines-avoid-c-arrays)
+struct mtp_header_t {
     uint16_t signature;
     uint8_t packet_type;
     uint8_t reserved;
     uint16_t command_code;
     uint16_t status_code;
     uint32_t payload_length;
-} mtp_header_t;
+};
 
 // CMD_LOGIN
-typedef struct {
+struct req_login_t {
     char user_name[MAX_NAME_LENGTH];
-} req_login_t;
+};
 
 // CMD_USER
-typedef struct {
+struct req_user_t {
     char user_uuid[UUID_LENGTH];
-} req_user_t;
+};
 
 // CMD_SEND
-typedef struct {
+struct req_send_t {
     char receiver_uuid[UUID_LENGTH];
     char body[MAX_BODY_LENGTH];
-} req_send_t;
+};
 
 // CMD_MESSAGES
-typedef struct {
+struct req_messages_t {
     char user_uuid[UUID_LENGTH];
-} req_messages_t;
+};
 
 // CMD_SUBSCRIBE / CMD_UNSUBSCRIBE
-typedef struct {
+struct req_subscribe_t {
     char team_uuid[UUID_LENGTH];
-} req_subscribe_t;
+};
 
 // CMD_SUBSCRIBED
 // payload_length == 0: "list users subscribed to this team"
 // payload_length == UUID_LENGTH: "list all subscribed teams"
-typedef struct {
+struct req_subscribed_t {
     char team_uuid[UUID_LENGTH];
-} req_subscribed_t;
+};
 
 // CMD_CREATE_TEAM
-typedef struct {
+struct req_create_team_t {
     char name[MAX_NAME_LENGTH];
     char description[MAX_DESCRIPTION_LENGTH];
-} req_create_team_t;
+};
 
 // CMD_CREATE_CHANNEL
-typedef struct {
+struct req_create_channel_t {
     char team_uuid[UUID_LENGTH];
     char name[MAX_NAME_LENGTH];
     char description[MAX_DESCRIPTION_LENGTH];
-} req_create_channel_t;
+};
 
 // CMD_CREATE_THREAD
-typedef struct {
+struct req_create_thread_t {
     char team_uuid[UUID_LENGTH];
     char channel_uuid[UUID_LENGTH];
     char title[MAX_NAME_LENGTH];
     char body[MAX_BODY_LENGTH];
-} req_create_thread_t;
+};
 
 // CMD_CREATE_REPLY
-typedef struct {
+struct req_create_reply_t {
     char team_uuid[UUID_LENGTH];
     char channel_uuid[UUID_LENGTH];
     char thread_uuid[UUID_LENGTH];
     char body[MAX_BODY_LENGTH];
-} req_create_reply_t;
+};
 
 // CMD_LIST_CHANNELS
-typedef struct {
+struct req_list_channels_t {
     char team_uuid[UUID_LENGTH];
-} req_list_channels_t;
+};
 
 // CMD_LIST_THREADS
-typedef struct {
+struct req_list_threads_t {
     char team_uuid[UUID_LENGTH];
     char channel_uuid[UUID_LENGTH];
-} req_list_threads_t;
+};
 
 // CMD_LIST_REPLIES
-typedef struct {
+struct req_list_replies_t {
     char team_uuid[UUID_LENGTH];
     char channel_uuid[UUID_LENGTH];
     char thread_uuid[UUID_LENGTH];
-} req_list_replies_t;
+};
 
 // CMD_INFO_TEAM
-typedef struct {
+struct req_info_team_t {
     char team_uuid[UUID_LENGTH];
-} req_info_team_t;
+};
 
 // CMD_INFO_CHANNEL
-typedef struct {
+struct req_info_channel_t {
     char team_uuid[UUID_LENGTH];
     char channel_uuid[UUID_LENGTH];
-} req_info_channel_t;
+};
 
 // CMD_INFO_THREAD
-typedef struct {
+struct req_info_thread_t {
     char team_uuid[UUID_LENGTH];
     char channel_uuid[UUID_LENGTH];
     char thread_uuid[UUID_LENGTH];
-} req_info_thread_t;
+};
 // CMD_LOGIN / CMD_INFO_USER response
-typedef struct {
+struct resp_login_t {
     char user_uuid[UUID_LENGTH];
     char user_name[MAX_NAME_LENGTH];
-} resp_login_t;
+};
 
 // CMD_USER response
-typedef struct {
+struct resp_user_t {
     char user_uuid[UUID_LENGTH];
     char user_name[MAX_NAME_LENGTH];
     uint8_t is_logged_in;
-} resp_user_t;
+};
 
 // Single message entry
-typedef struct {
+struct resp_message_t {
     char sender_uuid[UUID_LENGTH];
     uint64_t timestamp;
     char body[MAX_BODY_LENGTH];
-} resp_message_t;
+};
 
 // Team entry
-typedef struct {
+struct resp_team_t {
     char uuid[UUID_LENGTH];
     char name[MAX_NAME_LENGTH];
     char description[MAX_DESCRIPTION_LENGTH];
-} resp_team_t;
+};
 
 // Channel entry
-typedef struct {
+struct resp_channel_t {
     char uuid[UUID_LENGTH];
     char name[MAX_NAME_LENGTH];
     char description[MAX_DESCRIPTION_LENGTH];
-} resp_channel_t;
+};
 
 // Thread entry
-typedef struct {
+struct resp_thread_t {
     char uuid[UUID_LENGTH];
     char creator_uuid[UUID_LENGTH];
     uint64_t timestamp;
     char title[MAX_NAME_LENGTH];
     char body[MAX_BODY_LENGTH];
-} resp_thread_t;
+};
 
 // Reply entry
-typedef struct {
+struct resp_reply_t {
     char uuid[UUID_LENGTH];
     char creator_uuid[UUID_LENGTH];
     uint64_t timestamp;
     char body[MAX_BODY_LENGTH];
-} resp_reply_t;
+};
 
 // EVT_MESSAGE_RECEIVED
-typedef struct {
+struct evt_message_received_t {
     char sender_uuid[UUID_LENGTH];
     char body[MAX_BODY_LENGTH];
-} evt_message_received_t;
+};
 
 // EVT_TEAM_CREATED -> resp_team_t
 
 // EVT_CHANNEL_CREATED
-typedef struct {
+struct evt_channel_created_t {
     char team_uuid[UUID_LENGTH];
     char uuid[UUID_LENGTH];
     char name[MAX_NAME_LENGTH];
     char description[MAX_DESCRIPTION_LENGTH];
-} evt_channel_created_t;
+};
 
 // EVT_THREAD_CREATED
-typedef struct {
+struct evt_thread_created_t {
     char team_uuid[UUID_LENGTH];
     char channel_uuid[UUID_LENGTH];
     char uuid[UUID_LENGTH];
@@ -243,23 +247,24 @@ typedef struct {
     uint64_t timestamp;
     char title[MAX_NAME_LENGTH];
     char body[MAX_BODY_LENGTH];
-} evt_thread_created_t;
+};
 
 // EVT_REPLY_CREATED
-typedef struct {
+struct evt_reply_created_t {
     char team_uuid[UUID_LENGTH];
     char channel_uuid[UUID_LENGTH];
     char thread_uuid[UUID_LENGTH];
     char creator_uuid[UUID_LENGTH];
     char body[MAX_BODY_LENGTH];
-} evt_reply_created_t;
+};
 
 // EVT_USER_LOGGED_IN / EVT_USER_LOGGED_OUT
-typedef struct {
+struct evt_user_status_t {
     char user_uuid[UUID_LENGTH];
     char user_name[MAX_NAME_LENGTH];
-} evt_user_status_t;
+};
 
+// NOLINTEND(modernize-avoid-c-arrays, cppcoreguidelines-avoid-c-arrays)
 #pragma pack(pop)
 
 static mtp_header_t networkToHostHeader(mtp_header_t header) {

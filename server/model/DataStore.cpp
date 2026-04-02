@@ -1,14 +1,87 @@
 #include "DataStore.hpp"
 
 #include <algorithm>
+#include <memory>
 #include <ranges>
+#include <string>
+#include <unordered_map>
+#include <vector>
 
+#include "Channel.hpp"
+#include "PrivateMessage.hpp"
+#include "Reply.hpp"
+#include "Team.hpp"
+#include "Thread.hpp"
+#include "User.hpp"
+
+namespace {
 bool containsId(const std::vector<std::string>& values, const std::string& id) {
     return std::ranges::find(values, id) != values.end();
 }
 
 void eraseId(std::vector<std::string>& values, const std::string& id) {
     std::erase(values, id);
+}
+}  // namespace
+
+const std::unordered_map<std::string, std::shared_ptr<User>>&
+DataStore::getUsers() const {
+    return users;
+}
+
+const std::unordered_map<std::string, std::shared_ptr<Team>>&
+DataStore::getTeams() const {
+    return teams;
+}
+
+const std::unordered_map<std::string, std::shared_ptr<Channel>>&
+DataStore::getChannels() const {
+    return channels;
+}
+
+const std::unordered_map<std::string, std::shared_ptr<Thread>>&
+DataStore::getThreads() const {
+    return threads;
+}
+
+const std::unordered_map<std::string, std::shared_ptr<Reply>>&
+DataStore::getReplies() const {
+    return replies;
+}
+
+const std::vector<PrivateMessage>& DataStore::getMessages() const {
+    return messages;
+}
+
+void DataStore::setUsers(
+    const std::unordered_map<std::string, std::shared_ptr<User>>& newUsers) {
+    users = newUsers;
+}
+
+void DataStore::setTeams(
+    const std::unordered_map<std::string, std::shared_ptr<Team>>& newTeams) {
+    teams = newTeams;
+}
+
+void DataStore::setChannels(
+    const std::unordered_map<std::string, std::shared_ptr<Channel>>&
+        newChannels) {
+    channels = newChannels;
+}
+
+void DataStore::setThreads(
+    const std::unordered_map<std::string, std::shared_ptr<Thread>>&
+        newThreads) {
+    threads = newThreads;
+}
+
+void DataStore::setReplies(
+    const std::unordered_map<std::string, std::shared_ptr<Reply>>& newReplies) {
+    replies = newReplies;
+}
+
+void DataStore::setMessages(const std::vector<PrivateMessage>& newMessages) {
+    messages = newMessages;
 }
 
 std::shared_ptr<User> DataStore::findUserById(const std::string& id) {
@@ -163,6 +236,7 @@ std::vector<PrivateMessage> DataStore::getUserMessages(
     return filtered;
 }
 
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 bool DataStore::isInTeam(const std::string& userId, const std::string& teamId) {
     const auto team = findTeamById(teamId);
     if (!team) {
@@ -172,6 +246,7 @@ bool DataStore::isInTeam(const std::string& userId, const std::string& teamId) {
            team->user_uuids.end();
 }
 
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 bool DataStore::isChannelInTeam(const std::string& channelId,
                                 const std::string& teamId) {
     const auto channel = findChannelById(channelId);
