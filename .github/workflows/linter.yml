@@ -38,6 +38,7 @@ jobs:
         with:
           version: '18'
           style: 'file'
+          tidy-checks: ''
           database: '.'
           thread-comments: true
 
