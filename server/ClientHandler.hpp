@@ -28,13 +28,13 @@ class ClientHandler {
     void send(int fd, const mtp_header_t &header, const void *payload);
 
     void setPacketCallback(
-        std::function<void(int, const mtp_header_t &, const uint8_t *)> cb);
-    void setDisconnectCallback(std::function<void(int)> cb);
+        std::function<void(int fd, const mtp_header_t &header, const uint8_t *payload)> cb);
+    void setDisconnectCallback(std::function<void(int fd)> cb);
 
   private:
     std::unordered_map<int, ClientBuffer> _buffers;
-    std::function<void(int, const mtp_header_t &, const uint8_t *)> _packetCb;
-    std::function<void(int)> _disconnectCb;
+    std::function<void(int fd, const mtp_header_t &header, const uint8_t *payload)> _packetCb;
+    std::function<void(int fd)> _disconnectCb;
 
     void _processPacket(int fd, std::vector<uint8_t> data);
 
