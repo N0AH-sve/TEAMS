@@ -7,6 +7,7 @@
 
 #include "CommandHandler.hpp"
 
+#include <algorithm>
 #include <cstring>
 #include <uuid/uuid.h>
 
@@ -17,48 +18,50 @@ extern "C" {
 CommandHandler::CommandHandler(DataStore &store, ClientHandler &handler)
     : _dataStore(store), _clientHandler(handler)
 {
+    _initHandlers();
+}
+
+void CommandHandler::_initHandlers()
+{
+    _handlers[CMD_LOGIN]          = [this](int fd, const mtp_header_t &, const uint8_t *p) { _handleLogin(fd, p); };
+    _handlers[CMD_LOGOUT]         = [this](int fd, const mtp_header_t &, const uint8_t *) { _handleLogout(fd); };
+    _handlers[CMD_USERS]          = [this](int fd, const mtp_header_t &, const uint8_t *) { _handleUsers(fd); };
+    _handlers[CMD_USER]           = [this](int fd, const mtp_header_t &, const uint8_t *p) { _handleUser(fd, p); };
+    _handlers[CMD_SEND]           = [this](int fd, const mtp_header_t &, const uint8_t *p) { _handleSend(fd, p); };
+    _handlers[CMD_MESSAGES]       = [this](int fd, const mtp_header_t &, const uint8_t *p) { _handleMessages(fd, p); };
+    _handlers[CMD_SUBSCRIBE]      = [this](int fd, const mtp_header_t &, const uint8_t *p) { _handleSubscribe(fd, p); };
+    _handlers[CMD_SUBSCRIBED]     = [this](int fd, const mtp_header_t &h, const uint8_t *p) { _handleSubscribed(fd, h, p); };
+    _handlers[CMD_UNSUBSCRIBE]    = [this](int fd, const mtp_header_t &, const uint8_t *p) { _handleUnsubscribe(fd, p); };
+    _handlers[CMD_CREATE_TEAM]    = [this](int fd, const mtp_header_t &, const uint8_t *p) { _handleCreateTeam(fd, p); };
+    _handlers[CMD_CREATE_CHANNEL] = [this](int fd, const mtp_header_t &, const uint8_t *p) { _handleCreateChannel(fd, p); };
+    _handlers[CMD_CREATE_THREAD]  = [this](int fd, const mtp_header_t &, const uint8_t *p) { _handleCreateThread(fd, p); };
+    _handlers[CMD_CREATE_REPLY]   = [this](int fd, const mtp_header_t &, const uint8_t *p) { _handleCreateReply(fd, p); };
+    _handlers[CMD_LIST_TEAMS]     = [this](int fd, const mtp_header_t &, const uint8_t *) { _handleListTeams(fd); };
+    _handlers[CMD_LIST_CHANNELS]  = [this](int fd, const mtp_header_t &, const uint8_t *p) { _handleListChannels(fd, p); };
+    _handlers[CMD_LIST_THREADS]   = [this](int fd, const mtp_header_t &, const uint8_t *p) { _handleListThreads(fd, p); };
+    _handlers[CMD_LIST_REPLIES]   = [this](int fd, const mtp_header_t &, const uint8_t *p) { _handleListReplies(fd, p); };
+    _handlers[CMD_INFO_USER]      = [this](int fd, const mtp_header_t &, const uint8_t *) { _handleInfoUser(fd); };
+    _handlers[CMD_INFO_TEAM]      = [this](int fd, const mtp_header_t &, const uint8_t *p) { _handleInfoTeam(fd, p); };
+    _handlers[CMD_INFO_CHANNEL]   = [this](int fd, const mtp_header_t &, const uint8_t *p) { _handleInfoChannel(fd, p); };
+    _handlers[CMD_INFO_THREAD]    = [this](int fd, const mtp_header_t &, const uint8_t *p) { _handleInfoThread(fd, p); };
 }
 
 void CommandHandler::handle(int fd, const mtp_header_t &header,
                             const uint8_t *payload)
 {
-    switch (static_cast<CommandCode>(header.command_code)) {
-        case CMD_LOGIN:   _handleLogin(fd, payload);              return;
-        case CMD_LOGOUT:  _handleLogout(fd);                      return;
-        default: break;
+    auto cmd = static_cast<CommandCode>(header.command_code);
+    auto it = _handlers.find(cmd);
+
+    if (it == _handlers.end()) {
+        auto resp = _makeHeader(PACKET_RESPONSE, cmd, STATUS_ERROR_UNKNOWN, 0);
+        _clientHandler.send(fd, resp, nullptr);
+        return;
     }
 
-    if (!_requireLoggedIn(fd, static_cast<CommandCode>(header.command_code)))
+    if (cmd != CMD_LOGIN && cmd != CMD_LOGOUT && !_requireLoggedIn(fd, cmd))
         return;
 
-    switch (static_cast<CommandCode>(header.command_code)) {
-        case CMD_USERS:          _handleUsers(fd);                      break;
-        case CMD_USER:           _handleUser(fd, payload);              break;
-        case CMD_SEND:           _handleSend(fd, payload);              break;
-        case CMD_MESSAGES:       _handleMessages(fd, payload);          break;
-        case CMD_SUBSCRIBE:      _handleSubscribe(fd, payload);         break;
-        case CMD_SUBSCRIBED:     _handleSubscribed(fd, header, payload);break;
-        case CMD_UNSUBSCRIBE:    _handleUnsubscribe(fd, payload);       break;
-        case CMD_CREATE_TEAM:    _handleCreateTeam(fd, payload);        break;
-        case CMD_CREATE_CHANNEL: _handleCreateChannel(fd, payload);     break;
-        case CMD_CREATE_THREAD:  _handleCreateThread(fd, payload);      break;
-        case CMD_CREATE_REPLY:   _handleCreateReply(fd, payload);       break;
-        case CMD_LIST_TEAMS:     _handleListTeams(fd);                  break;
-        case CMD_LIST_CHANNELS:  _handleListChannels(fd, payload);      break;
-        case CMD_LIST_THREADS:   _handleListThreads(fd, payload);       break;
-        case CMD_LIST_REPLIES:   _handleListReplies(fd, payload);       break;
-        case CMD_INFO_USER:      _handleInfoUser(fd);                   break;
-        case CMD_INFO_TEAM:      _handleInfoTeam(fd, payload);          break;
-        case CMD_INFO_CHANNEL:   _handleInfoChannel(fd, payload);       break;
-        case CMD_INFO_THREAD:    _handleInfoThread(fd, payload);        break;
-        default: {
-            auto resp = _makeHeader(PACKET_RESPONSE,
-                static_cast<CommandCode>(header.command_code),
-                STATUS_ERROR_UNKNOWN, 0);
-            _clientHandler.send(fd, resp, nullptr);
-            break;
-        }
-    }
+    it->second(fd, header, payload);
 }
 
 void CommandHandler::onDisconnect(int fd)
@@ -143,15 +146,10 @@ void CommandHandler::_handleLogin(int fd, const uint8_t *payload)
     std::string name(req->user_name,
                      strnlen(req->user_name, MAX_NAME_LENGTH - 1));
 
-    User *user = nullptr;
-    for (auto &[uuid, u] : _dataStore.users) {
-        if (u.name == name) {
-            user = &u;
-            break;
-        }
-    }
+    auto userIt = std::find_if(_dataStore.users.begin(), _dataStore.users.end(),
+        [&name](const auto &pair) { return pair.second.name == name; });
 
-    if (!user) {
+    if (userIt == _dataStore.users.end()) {
         uuid_t raw;
         char buf[UUID_LENGTH];
         uuid_generate(raw);
@@ -163,24 +161,25 @@ void CommandHandler::_handleLogin(int fd, const uint8_t *payload)
         newUser.name         = name;
         newUser.is_connected = false;
         _dataStore.users[uuid_str] = std::move(newUser);
-        user = &_dataStore.users[uuid_str];
         server_event_user_created(uuid_str.c_str(), name.c_str());
+        userIt = _dataStore.users.find(uuid_str);
     }
 
-    user->is_connected = true;
-    _fdToUuid[fd] = user->uuid;
-    server_event_user_logged_in(user->uuid.c_str());
+    auto &user = userIt->second;
+    user.is_connected = true;
+    _fdToUuid[fd] = user.uuid;
+    server_event_user_logged_in(user.uuid.c_str());
 
     resp_login_t body{};
-    std::strncpy(body.user_uuid, user->uuid.c_str(), UUID_LENGTH - 1);
-    std::strncpy(body.user_name, user->name.c_str(), MAX_NAME_LENGTH - 1);
+    std::strncpy(body.user_uuid, user.uuid.c_str(), UUID_LENGTH - 1);
+    std::strncpy(body.user_name, user.name.c_str(), MAX_NAME_LENGTH - 1);
     auto resp = _makeHeader(PACKET_RESPONSE, CMD_LOGIN, STATUS_OK,
                             sizeof(resp_login_t));
     _clientHandler.send(fd, resp, &body);
 
     evt_user_status_t evt{};
-    std::strncpy(evt.user_uuid, user->uuid.c_str(), UUID_LENGTH - 1);
-    std::strncpy(evt.user_name, user->name.c_str(), MAX_NAME_LENGTH - 1);
+    std::strncpy(evt.user_uuid, user.uuid.c_str(), UUID_LENGTH - 1);
+    std::strncpy(evt.user_name, user.name.c_str(), MAX_NAME_LENGTH - 1);
     auto evt_hdr = _makeHeader(PACKET_EVENT, EVT_USER_LOGGED_IN, STATUS_OK,
                                sizeof(evt_user_status_t));
     _broadcastToLoggedIn(fd, evt_hdr, &evt);

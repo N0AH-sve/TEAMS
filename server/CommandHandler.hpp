@@ -1,5 +1,7 @@
 #pragma once
 
+#include <functional>
+#include <map>
 #include <string>
 #include <unordered_map>
 
@@ -14,9 +16,14 @@ public:
     void onDisconnect(int fd);
 
 private:
+    using Handler = std::function<void(int fd, const mtp_header_t &header, const uint8_t *payload)>;
+
     DataStore &_dataStore;
     ClientHandler &_clientHandler;
     std::unordered_map<int, std::string> _fdToUuid;
+    std::map<CommandCode, Handler> _handlers;
+
+    void _initHandlers();
 
     static mtp_header_t _makeHeader(PacketType ptype, CommandCode cmd,
                                     StatusCode status, uint32_t payloadLen);
