@@ -11,6 +11,16 @@ Socket::Socket(const int fd) : _fd(fd) {}
 
 Socket::~Socket() { close(); }
 
+Socket::Socket(Socket&& other) noexcept : _fd(other.release()) {}
+
+Socket& Socket::operator=(Socket&& other) noexcept {
+    if (this != &other) {
+        close();
+        _fd = other.release();
+    }
+    return *this;
+}
+
 int Socket::fd() const { return _fd; }
 
 bool Socket::isValid() const { return _fd != -1; }
