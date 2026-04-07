@@ -44,4 +44,12 @@ class SaveManager {
 
     static std::string formatString(const std::string& str);
     static std::string parseString(const std::string& str);
+
+    static void addUserToFile(std::ofstream& file, const User& user);
+    static void addTeamToFile(std::ofstream& file, const Team& team);
+    static void addChannelToFile(std::ofstream& file, const Channel& channel);
+    static void addThreadToFile(std::ofstream& file, const Thread& thread);
+    static void addReplyToFile(std::ofstream& file, const Reply& reply);
+    static void addMessageToFile(std::ofstream& file,
+                                 const PrivateMessage& message);
 };

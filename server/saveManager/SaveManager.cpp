@@ -119,3 +119,37 @@ std::string SaveManager::parseString(const std::string& str) {
     return parsedString;
 }
 // NOLINTEND(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
+
+void SaveManager::addUserToFile(std::ofstream& file, const User& user) {
+    file << user.uuid << ',' << formatString(user.name) << std::endl;
+}
+
+void SaveManager::addTeamToFile(std::ofstream& file, const Team& team) {
+    file << team.uuid << ',' << formatString(team.name) << ','
+         << formatString(team.description) << std::endl;
+}
+
+void SaveManager::addChannelToFile(std::ofstream& file,
+                                   const Channel& channel) {
+    file << channel.uuid << ',' << channel.team_uuid << ','
+         << formatString(channel.name) << ','
+         << formatString(channel.description) << std::endl;
+}
+
+void SaveManager::addThreadToFile(std::ofstream& file, const Thread& thread) {
+    file << thread.uuid << ',' << thread.channel_uuid << ','
+         << thread.creator_uuid << ',' << formatString(thread.title) << ','
+         << formatString(thread.body) << ',' << thread.timestamp << std::endl;
+}
+
+void SaveManager::addReplyToFile(std::ofstream& file, const Reply& reply) {
+    file << reply.uuid << ',' << reply.thread_uuid << ',' << reply.user_uuid
+         << ',' << formatString(reply.body) << ',' << reply.timestamp
+         << std::endl;
+}
+
+void SaveManager::addMessageToFile(std::ofstream& file,
+                                   const PrivateMessage& message) {
+    file << message.sender_uuid << ',' << message.receiver_uuid << ','
+         << formatString(message.body) << ',' << message.timestamp << std::endl;
+}
