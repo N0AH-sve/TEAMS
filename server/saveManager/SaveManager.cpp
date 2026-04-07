@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <format>
+#include <fstream>
 
 namespace fs = std::filesystem;
 
@@ -37,4 +38,47 @@ void SaveManager::validateSaveStructure() {
                 saveFilePath));
         }
     }
+}
+
+std::ofstream SaveManager::saveSetup(const std::string& saveFilePath) {
+    const bool saveExists = fs::exists(saveFilePath);
+    if (saveExists && !fs::is_regular_file(saveFilePath)) {
+        throw std::runtime_error(std::format(
+            "The name of a save file ({}) is already taken by a directory",
+            saveFilePath));
+    }
+
+    const std::string backupFilePath = addBackupSuffix(saveFilePath);
+
+    if (saveExists) {
+        fs::rename(saveFilePath, backupFilePath);
+    }
+
+    std::ofstream saveFile(saveFilePath);
+
+    if (!saveFile) {
+        if (saveExists) {
+            fs::rename(backupFilePath, saveFilePath);
+        }
+        throw std::runtime_error(
+            std::format("Unable to create save file: {}", saveFilePath));
+    }
+
+    return saveFile;
+}
+
+void SaveManager::saveTeardown(const std::string& saveFilePath) {
+    const std::string backupFilePath = addBackupSuffix(saveFilePath);
+
+    if (fs::exists(addBackupSuffix(saveFilePath))) {
+        if (!fs::exists(saveFilePath)) {
+            fs::rename(backupFilePath, saveFilePath);
+        } else {
+            fs::remove(backupFilePath);
+        }
+    }
+}
+
+std::string SaveManager::addBackupSuffix(const std::string& saveFilePath) {
+    return saveFilePath + std::string(SAVE_FILE_BACKUP_SUFFIX);
 }

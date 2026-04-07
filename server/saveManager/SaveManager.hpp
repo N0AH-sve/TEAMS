@@ -26,6 +26,8 @@ class SaveManager {
         USER_SAVE_FILE_PATH,   TEAM_SAVE_FILE_PATH,  CHANNEL_SAVE_FILE_PATH,
         THREAD_SAVE_FILE_PATH, REPLY_SAVE_FILE_PATH, MESSAGE_SAVE_FILE_PATH};
 
+    static constexpr std::string_view SAVE_FILE_BACKUP_SUFFIX = ".old";
+
     static void _saveUsers(const DataStore& store);
     static void _saveTeams(const DataStore& store);
     static void _saveChannels(const DataStore& store);
@@ -34,4 +36,9 @@ class SaveManager {
     static void _saveMessages(const DataStore& store);
 
     static void validateSaveStructure();
+
+    static std::ofstream saveSetup(const std::string& saveFilePath);
+    static void saveTeardown(const std::string& saveFilePath);
+
+    static std::string addBackupSuffix(const std::string& saveFilePath);
 };
