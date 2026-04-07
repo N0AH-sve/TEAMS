@@ -4,6 +4,7 @@ set(SERVER_SOURCES
         CommandHandler.cpp
         PollManager.cpp
         model/DataStore.cpp
+        ../common/Socket.cpp
         ArgumentParser.cpp
         Server.cpp
 )

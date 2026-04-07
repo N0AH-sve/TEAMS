@@ -13,7 +13,7 @@ class Server {
     void close();
 
   private:
-    int _listen_fd;
+    int _listenFd;
     uint16_t _port;
     PollManager _pollManager;
     DataStore _store;
