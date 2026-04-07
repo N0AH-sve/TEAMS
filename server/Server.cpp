@@ -8,8 +8,6 @@
 volatile std::sig_atomic_t Server::_isRunning = 0;
 
 Server::Server(const uint16_t port) : _port(port), _clientHandler(_store) {
-    const Socket socket(_port);
-
     _socket = Socket::createTcpIpv4();
     _socket.setAddressForReuse(true);
 
