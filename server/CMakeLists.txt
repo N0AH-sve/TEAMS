@@ -4,6 +4,8 @@ set(SERVER_SOURCES
         CommandHandler.cpp
         PollManager.cpp
         model/DataStore.cpp
+        ArgumentParser.cpp
+        Server.cpp
 )
 
 add_executable(myteams_server ${SERVER_SOURCES})
