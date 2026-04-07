@@ -3,8 +3,6 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-#include <cstddef>
-#include <cstdint>
 #include <span>
 #include <vector>
 
@@ -24,12 +22,14 @@ void ClientHandler::onReadable(const int fd) {
         return;
     }
     auto& incomingBuffer = _buffers[fd].incoming;
+    const auto& socket = _buffers[fd].socket;
+
     const size_t oldSize = incomingBuffer.size();
 
     incomingBuffer.resize(oldSize + READ_BUFFER_SIZE);
     auto newSpace = std::span(incomingBuffer).subspan(oldSize);
 
-    const ssize_t bytesRead = read(fd, newSpace.data(), newSpace.size());
+    const ssize_t bytesRead = socket.read(newSpace.data(), newSpace.size());
 
     if (bytesRead <= 0) {
         incomingBuffer.resize(oldSize);
@@ -48,8 +48,10 @@ WriteStatus ClientHandler::onWritable(const int fd) {
         return WriteStatus::ERROR;
     }
     auto& outgoingBuffer = _buffers[fd].outgoing;
+    const auto& socket = _buffers[fd].socket;
+
     const ssize_t bytesWritten =
-        write(fd, outgoingBuffer.data(), outgoingBuffer.size());
+        socket.write(outgoingBuffer.data(), outgoingBuffer.size());
 
     if (bytesWritten < 0) {
         return WriteStatus::ERROR;

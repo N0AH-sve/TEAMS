@@ -113,6 +113,10 @@ uint16_t Socket::hostToNetwork16(const uint16_t value) { return htons(value); }
 
 uint16_t Socket::networkToHost16(const uint16_t value) { return ntohs(value); }
 
+uint32_t Socket::hostToNetwork32(const uint32_t value) { return htonl(value); }
+
+uint32_t Socket::networkToHost32(const uint32_t value) { return ntohl(value); }
+
 bool Socket::parseIpv4(const std::string& ip, in_addr& outAddress) {
     return inet_pton(AF_INET, ip.c_str(), &outAddress) == 1;
 }

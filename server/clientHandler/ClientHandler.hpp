@@ -7,10 +7,12 @@
 
 #include "../commandHandler/CommandHandler.hpp"
 #include "Protocol.hpp"
+#include "Socket.hpp"
 
 class DataStore;
 
 struct ClientBuffer {
+    Socket socket;
     std::vector<uint8_t> incoming;
     std::vector<uint8_t> outgoing;
 };

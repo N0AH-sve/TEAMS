@@ -38,6 +38,8 @@ class Socket {
 
     static uint16_t hostToNetwork16(uint16_t value);
     static uint16_t networkToHost16(uint16_t value);
+    static uint32_t hostToNetwork32(uint32_t value);
+    static uint32_t networkToHost32(uint32_t value);
     static bool parseIpv4(const std::string& ip, in_addr& outAddress);
 
   private:

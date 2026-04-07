@@ -5,6 +5,7 @@
 #include <cstdint>
 
 #include "Constants.hpp"
+#include "Socket.hpp"
 
 enum class PacketType : uint8_t {
     PACKET_REQUEST = 0x01,
@@ -268,19 +269,19 @@ struct evt_user_status_t {
 #pragma pack(pop)
 
 inline mtp_header_t networkToHostHeader(mtp_header_t header) {
-    header.signature = ntohs(header.signature);
-    header.command_code = ntohs(header.command_code);
-    header.status_code = ntohs(header.status_code);
-    header.payload_length = ntohl(header.payload_length);
+    header.signature = Socket::networkToHost16(header.signature);
+    header.command_code = Socket::networkToHost16(header.command_code);
+    header.status_code = Socket::networkToHost16(header.status_code);
+    header.payload_length = Socket::networkToHost32(header.payload_length);
 
     return header;
 }
 
 inline mtp_header_t hostToNetworkHeader(mtp_header_t header) {
-    header.signature = htons(header.signature);
-    header.command_code = htons(header.command_code);
-    header.status_code = htons(header.status_code);
-    header.payload_length = htonl(header.payload_length);
+    header.signature = Socket::hostToNetwork16(header.signature);
+    header.command_code = Socket::hostToNetwork16(header.command_code);
+    header.status_code = Socket::hostToNetwork16(header.status_code);
+    header.payload_length = Socket::hostToNetwork32(header.payload_length);
 
     return header;
 }
