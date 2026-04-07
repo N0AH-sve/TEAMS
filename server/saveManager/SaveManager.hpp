@@ -14,6 +14,8 @@ class SaveManager {
 
     static constexpr std::string_view USER_SAVE_FILE_PATH = ".myteams/users";
     static constexpr std::string_view TEAM_SAVE_FILE_PATH = ".myteams/teams";
+    static constexpr std::string_view SUBSCRIPTION_SAVE_FILE_PATH =
+        ".myteams/subscriptions";
     static constexpr std::string_view CHANNEL_SAVE_FILE_PATH =
         ".myteams/channels";
     static constexpr std::string_view THREAD_SAVE_FILE_PATH =
@@ -22,14 +24,17 @@ class SaveManager {
     static constexpr std::string_view MESSAGE_SAVE_FILE_PATH =
         ".myteams/messages";
 
-    static constexpr auto SAVE_FILE_PATHS = std::array{
-        USER_SAVE_FILE_PATH,   TEAM_SAVE_FILE_PATH,  CHANNEL_SAVE_FILE_PATH,
-        THREAD_SAVE_FILE_PATH, REPLY_SAVE_FILE_PATH, MESSAGE_SAVE_FILE_PATH};
+    static constexpr auto SAVE_FILE_PATHS =
+        std::array{USER_SAVE_FILE_PATH,         TEAM_SAVE_FILE_PATH,
+                   SUBSCRIPTION_SAVE_FILE_PATH, CHANNEL_SAVE_FILE_PATH,
+                   THREAD_SAVE_FILE_PATH,       REPLY_SAVE_FILE_PATH,
+                   MESSAGE_SAVE_FILE_PATH};
 
     static constexpr std::string_view SAVE_FILE_BACKUP_SUFFIX = ".old";
 
     static void saveUsers(const DataStore& store);
     static void saveTeams(const DataStore& store);
+    static void saveSubscriptions(const DataStore& store);
     static void saveChannels(const DataStore& store);
     static void saveThreads(const DataStore& store);
     static void saveReplies(const DataStore& store);
@@ -47,6 +52,9 @@ class SaveManager {
 
     static void addUserToFile(std::ofstream& file, const User& user);
     static void addTeamToFile(std::ofstream& file, const Team& team);
+    static void addSubscriptionToFile(std::ofstream& file,
+                                      const std::string& userUuid,
+                                      const std::string& teamUuid);
     static void addChannelToFile(std::ofstream& file, const Channel& channel);
     static void addThreadToFile(std::ofstream& file, const Thread& thread);
     static void addReplyToFile(std::ofstream& file, const Reply& reply);

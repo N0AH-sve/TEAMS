@@ -12,6 +12,7 @@ void SaveManager::save(const DataStore& store) {
     validateSaveStructure();
     saveUsers(store);
     saveTeams(store);
+    saveSubscriptions(store);
     saveChannels(store);
     saveThreads(store);
     saveReplies(store);
@@ -34,6 +35,16 @@ void SaveManager::saveTeams(const DataStore& store) {
         addTeamToFile(saveFile, team);
     }
     saveFileTeardown(std::string(TEAM_SAVE_FILE_PATH));
+}
+
+void SaveManager::saveSubscriptions(const DataStore& store) {
+    auto saveFile = saveFileSetup(std::string(SUBSCRIPTION_SAVE_FILE_PATH));
+    for (const auto& team : store.getTeams() | std::views::values) {
+        for (const auto& userUuid : team.user_uuids) {
+            addSubscriptionToFile(saveFile, userUuid, team.uuid);
+        }
+    }
+    saveFileTeardown(std::string(SUBSCRIPTION_SAVE_FILE_PATH));
 }
 
 void SaveManager::saveChannels(const DataStore& store) {
@@ -183,6 +194,12 @@ void SaveManager::addUserToFile(std::ofstream& file, const User& user) {
 void SaveManager::addTeamToFile(std::ofstream& file, const Team& team) {
     file << team.uuid << ',' << formatString(team.name) << ','
          << formatString(team.description) << std::endl;
+}
+
+void SaveManager::addSubscriptionToFile(std::ofstream& file,
+                                        const std::string& userUuid,
+                                        const std::string& teamUuid) {
+    file << userUuid << ',' << teamUuid << std::endl;
 }
 
 void SaveManager::addChannelToFile(std::ofstream& file,
