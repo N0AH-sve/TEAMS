@@ -82,3 +82,40 @@ void SaveManager::saveTeardown(const std::string& saveFilePath) {
 std::string SaveManager::addBackupSuffix(const std::string& saveFilePath) {
     return saveFilePath + std::string(SAVE_FILE_BACKUP_SUFFIX);
 }
+
+std::string SaveManager::formatString(const std::string& str) {
+    std::string formattedString;
+
+    for (const auto& character : str) {
+        if (character == '"') {
+            formattedString += '"';
+        }
+        formattedString += character;
+    }
+
+    return '"' + formattedString + '"';
+}
+
+// NOLINTBEGIN(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
+std::string SaveManager::parseString(const std::string& str) {
+    if (str.length() < 2 || (str[0] != '"' && str[str.length() - 1] != '"')) {
+        throw std::invalid_argument(
+            "string does not start or finish by double quotes");
+    }
+
+    std::string parsedString;
+    for (size_t i = 1; i < str.length() - 1; i++) {
+        if (str[i] == '"') {
+            if (i == str.length() - 1 || str[i + 1] != '"') {
+                throw std::invalid_argument(std::format(
+                    "Single double quote found anywhere other than at the "
+                    "boundaries of string (index: {})",
+                    i));
+            }
+            i++;
+        }
+        parsedString += str[i];
+    }
+    return parsedString;
+}
+// NOLINTEND(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)

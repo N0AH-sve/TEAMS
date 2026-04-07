@@ -41,4 +41,7 @@ class SaveManager {
     static void saveTeardown(const std::string& saveFilePath);
 
     static std::string addBackupSuffix(const std::string& saveFilePath);
+
+    static std::string formatString(const std::string& str);
+    static std::string parseString(const std::string& str);
 };
