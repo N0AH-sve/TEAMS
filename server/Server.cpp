@@ -31,16 +31,15 @@ void Server::run() {
     while (_isRunning != 0) {
         _pollManager.wait(-1);
 
-        for (const auto& pollFd : _pollManager.fds()) {
-            if ((pollFd.revents & POLLIN) != 0) {
-                if (pollFd.fd == _socket.fd()) {
-                    acceptNewClient();
-                } else {
-                    _clientHandler.onReadable(pollFd.fd);
-                }
-            } else if ((pollFd.revents & POLLOUT) != 0) {
-                _clientHandler.onWritable(pollFd.fd);
+        for (const auto& fd : _pollManager.getReadReadyFds()) {
+            if (fd == _socket.fd()) {
+                acceptNewClient();
+            } else {
+                _clientHandler.onReadable(fd);
             }
+        }
+        for (const auto& fd : _pollManager.getWriteReadyFds()) {
+            _clientHandler.onWritable(fd);
         }
     }
     stop();

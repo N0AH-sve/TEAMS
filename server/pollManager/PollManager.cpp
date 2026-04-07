@@ -33,9 +33,27 @@ int PollManager::wait(const int timeoutMs) {
     return poll(_fds.data(), _fds.size(), timeoutMs);
 }
 
-std::vector<pollfd>& PollManager::fds() { return _fds; }
-
 bool PollManager::containsFd(const int fd) {
     return std::ranges::any_of(
         _fds, [fd](const pollfd& entry) { return entry.fd == fd; });
+}
+
+std::vector<int> PollManager::getReadReadyFds() const {
+    std::vector<int> fds;
+    for (const auto& pollFd : _fds) {
+        if ((pollFd.revents & POLLIN) != 0) {
+            fds.push_back(pollFd.fd);
+        }
+    }
+    return fds;
+}
+
+std::vector<int> PollManager::getWriteReadyFds() const {
+    std::vector<int> fds;
+    for (const auto& pollFd : _fds) {
+        if ((pollFd.revents & POLLOUT) != 0) {
+            fds.push_back(pollFd.fd);
+        }
+    }
+    return fds;
 }
