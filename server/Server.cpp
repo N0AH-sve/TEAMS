@@ -87,4 +87,3 @@ void Server::disconnectClient(const int fd) {
     _pollManager.removeFd(fd);
     _clientHandler.onDisconnect(fd);
 }
-

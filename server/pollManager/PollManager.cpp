@@ -67,4 +67,3 @@ std::vector<int> PollManager::getErrorFds() const {
     }
     return fds;
 }
-
