@@ -63,9 +63,9 @@ void Server::acceptNewClient() {
         const int clientFd = clientSocket.fd();
         _pollManager.addFd(clientFd, POLLIN);
         _clientHandler.onConnect(clientFd);
+        std::cout << "New connection" << std::endl;
     } catch (const std::runtime_error&) {
         std::cout << "acceptNewClient was called, but no clients to accept"
                   << std::endl;
     }
-    std::cout << "New connection" << std::endl;
 }
