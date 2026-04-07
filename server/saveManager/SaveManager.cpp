@@ -3,24 +3,68 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <ranges>
 
 namespace fs = std::filesystem;
 
-void SaveManager::save([[maybe_unused]] const DataStore& store) {}
+void SaveManager::save(const DataStore& store) {
+    saveUsers(store);
+    saveTeams(store);
+    saveChannels(store);
+    saveThreads(store);
+    saveReplies(store);
+    saveMessages(store);
+}
 
 void SaveManager::load([[maybe_unused]] DataStore& store) {}
 
-void SaveManager::saveUsers([[maybe_unused]] const DataStore& store) {}
+void SaveManager::saveUsers(const DataStore& store) {
+    auto saveFile = saveSetup(std::string(USER_SAVE_FILE_PATH));
+    for (const auto& user : store.getUsers() | std::views::values) {
+        addUserToFile(saveFile, user);
+    }
+    saveTeardown(std::string(USER_SAVE_FILE_PATH));
+}
 
-void SaveManager::saveTeams([[maybe_unused]] const DataStore& store) {}
+void SaveManager::saveTeams(const DataStore& store) {
+    auto saveFile = saveSetup(std::string(TEAM_SAVE_FILE_PATH));
+    for (const auto& team : store.getTeams() | std::views::values) {
+        addTeamToFile(saveFile, team);
+    }
+    saveTeardown(std::string(TEAM_SAVE_FILE_PATH));
+}
 
-void SaveManager::saveChannels([[maybe_unused]] const DataStore& store) {}
+void SaveManager::saveChannels(const DataStore& store) {
+    auto saveFile = saveSetup(std::string(CHANNEL_SAVE_FILE_PATH));
+    for (const auto& channel : store.getChannels() | std::views::values) {
+        addChannelToFile(saveFile, channel);
+    }
+    saveTeardown(std::string(CHANNEL_SAVE_FILE_PATH));
+}
 
-void SaveManager::saveThreads([[maybe_unused]] const DataStore& store) {}
+void SaveManager::saveThreads(const DataStore& store) {
+    auto saveFile = saveSetup(std::string(THREAD_SAVE_FILE_PATH));
+    for (const auto& thread : store.getThreads() | std::views::values) {
+        addThreadToFile(saveFile, thread);
+    }
+    saveTeardown(std::string(THREAD_SAVE_FILE_PATH));
+}
 
-void SaveManager::saveReplies([[maybe_unused]] const DataStore& store) {}
+void SaveManager::saveReplies(const DataStore& store) {
+    auto saveFile = saveSetup(std::string(REPLY_SAVE_FILE_PATH));
+    for (const auto& reply : store.getReplies() | std::views::values) {
+        addReplyToFile(saveFile, reply);
+    }
+    saveTeardown(std::string(REPLY_SAVE_FILE_PATH));
+}
 
-void SaveManager::saveMessages([[maybe_unused]] const DataStore& store) {}
+void SaveManager::saveMessages([[maybe_unused]] const DataStore& store) {
+    auto saveFile = saveSetup(std::string(MESSAGE_SAVE_FILE_PATH));
+    for (const auto& message : store.getMessages()) {
+        addMessageToFile(saveFile, message);
+    }
+    saveTeardown(std::string(MESSAGE_SAVE_FILE_PATH));
+}
 
 void SaveManager::validateSaveStructure() {
     if (!fs::exists(SAVE_DIR_PATH)) {
