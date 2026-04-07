@@ -1,4 +1,4 @@
-#include "../SaveManager.hpp"
+#include "SaveManager.hpp"
 
 void SaveManager::save([[maybe_unused]] const DataStore& store) {}
 

@@ -1,4 +1,4 @@
-#include "../CommandHandler.hpp"
+#include "CommandHandler.hpp"
 
 #include <cstdint>
 

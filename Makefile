@@ -1,7 +1,7 @@
 all:
 	mkdir -p build && cd build && cmake .. && make
-	cp build/myteams_server .
-	cp build/myteams_cli .
+	cp build/server/myteams_server .
+	cp build/client/myteams_cli .
 
 clean:
 	rm -rf build
