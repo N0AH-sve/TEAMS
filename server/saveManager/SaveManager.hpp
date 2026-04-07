@@ -1,6 +1,8 @@
 #pragma once
 
+#include <ctime>
 #include <string_view>
+#include <vector>
 
 #include "../model/DataStore.hpp"
 
@@ -32,6 +34,16 @@ class SaveManager {
 
     static constexpr std::string_view SAVE_FILE_BACKUP_SUFFIX = ".old";
 
+    static void validateSaveStructure();
+
+    static std::string addBackupSuffix(const std::string& saveFilePath);
+
+    static std::string formatString(const std::string& str);
+    static std::string parseString(const std::string& str);
+
+    static std::ofstream saveFileSetup(const std::string& saveFilePath);
+    static void saveFileTeardown(const std::string& saveFilePath);
+
     static void saveUsers(const DataStore& store);
     static void saveTeams(const DataStore& store);
     static void saveSubscriptions(const DataStore& store);
@@ -39,16 +51,6 @@ class SaveManager {
     static void saveThreads(const DataStore& store);
     static void saveReplies(const DataStore& store);
     static void saveMessages(const DataStore& store);
-
-    static void validateSaveStructure();
-
-    static std::ofstream saveFileSetup(const std::string& saveFilePath);
-    static void saveFileTeardown(const std::string& saveFilePath);
-
-    static std::string addBackupSuffix(const std::string& saveFilePath);
-
-    static std::string formatString(const std::string& str);
-    static std::string parseString(const std::string& str);
 
     static void addUserToFile(std::ofstream& file, const User& user);
     static void addTeamToFile(std::ofstream& file, const Team& team);
@@ -60,4 +62,23 @@ class SaveManager {
     static void addReplyToFile(std::ofstream& file, const Reply& reply);
     static void addMessageToFile(std::ofstream& file,
                                  const PrivateMessage& message);
+
+    static std::optional<std::ifstream> loadFileSetup(
+        const std::string& saveFilePath);
+    static std::vector<std::string> splitSaveLine(const std::string& line);
+    static void validateFieldCount(const std::vector<std::string>& fields,
+                                   size_t expectedCount,
+                                   const std::string& saveFilePath,
+                                   size_t lineNumber);
+    static time_t parseTimestamp(const std::string& rawTimestamp,
+                                 const std::string& saveFilePath,
+                                 size_t lineNumber);
+
+    static void loadUsers(DataStore& store);
+    static void loadTeams(DataStore& store);
+    static void loadSubscriptions(DataStore& store);
+    static void loadChannels(DataStore& store);
+    static void loadThreads(DataStore& store);
+    static void loadReplies(DataStore& store);
+    static void loadMessages(DataStore& store);
 };

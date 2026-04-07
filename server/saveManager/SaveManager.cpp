@@ -5,6 +5,7 @@
 #include <fstream>
 #include <iostream>
 #include <ranges>
+#include <vector>
 
 namespace fs = std::filesystem;
 
@@ -18,8 +19,6 @@ void SaveManager::save(const DataStore& store) {
     saveReplies(store);
     saveMessages(store);
 }
-
-void SaveManager::load([[maybe_unused]] DataStore& store) {}
 
 void SaveManager::saveUsers(const DataStore& store) {
     auto saveFile = saveFileSetup(std::string(USER_SAVE_FILE_PATH));
@@ -226,3 +225,310 @@ void SaveManager::addMessageToFile(std::ofstream& file,
     file << message.sender_uuid << ',' << message.receiver_uuid << ','
          << formatString(message.body) << ',' << message.timestamp << std::endl;
 }
+
+void SaveManager::load(DataStore& store) {
+    validateSaveStructure();
+
+    store.setUsers({});
+    store.setTeams({});
+    store.setChannels({});
+    store.setThreads({});
+    store.setReplies({});
+    store.setMessages({});
+
+    loadUsers(store);
+    loadTeams(store);
+    loadSubscriptions(store);
+    loadChannels(store);
+    loadThreads(store);
+    loadReplies(store);
+    loadMessages(store);
+}
+
+// NOLINTBEGIN(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
+void SaveManager::loadUsers(DataStore& store) {
+    auto saveFile = loadFileSetup(std::string(USER_SAVE_FILE_PATH));
+    if (!saveFile) {
+        return;
+    }
+
+    std::string line;
+    size_t lineNumber = 0;
+
+    while (std::getline(*saveFile, line)) {
+        lineNumber++;
+        const auto fields = splitSaveLine(line);
+        validateFieldCount(fields, 2, std::string(USER_SAVE_FILE_PATH),
+                           lineNumber);
+
+        if (const User user{
+                .uuid = fields[0], .name = fields[1], .team_uuids = {}};
+            !store.addUser(user)) {
+            throw std::runtime_error(
+                std::format("Unable to load user in {} at line {}",
+                            USER_SAVE_FILE_PATH, lineNumber));
+        }
+    }
+}
+
+void SaveManager::loadTeams(DataStore& store) {
+    auto saveFile = loadFileSetup(std::string(TEAM_SAVE_FILE_PATH));
+    if (!saveFile) {
+        return;
+    }
+
+    std::string line;
+    size_t lineNumber = 0;
+
+    while (std::getline(*saveFile, line)) {
+        lineNumber++;
+        const auto fields = splitSaveLine(line);
+        validateFieldCount(fields, 3, std::string(TEAM_SAVE_FILE_PATH),
+                           lineNumber);
+
+        const Team team{.uuid = fields[0],
+                        .name = fields[1],
+                        .description = fields[2],
+                        .user_uuids = {},
+                        .channel_uuids = {}};
+        if (!store.addTeam(team)) {
+            throw std::runtime_error(
+                std::format("Unable to load team in {} at line {}",
+                            TEAM_SAVE_FILE_PATH, lineNumber));
+        }
+    }
+}
+
+void SaveManager::loadSubscriptions(DataStore& store) {
+    auto saveFile = loadFileSetup(std::string(SUBSCRIPTION_SAVE_FILE_PATH));
+    if (!saveFile) {
+        return;
+    }
+
+    std::string line;
+    size_t lineNumber = 0;
+
+    while (std::getline(*saveFile, line)) {
+        lineNumber++;
+        const auto fields = splitSaveLine(line);
+        validateFieldCount(fields, 2, std::string(SUBSCRIPTION_SAVE_FILE_PATH),
+                           lineNumber);
+
+        if (!store.subscribeUserToTeam(fields[0], fields[1])) {
+            throw std::runtime_error(
+                std::format("Unable to load subscription in {} at line {}",
+                            SUBSCRIPTION_SAVE_FILE_PATH, lineNumber));
+        }
+    }
+}
+
+void SaveManager::loadChannels(DataStore& store) {
+    auto saveFile = loadFileSetup(std::string(CHANNEL_SAVE_FILE_PATH));
+    if (!saveFile) {
+        return;
+    }
+
+    std::string line;
+    size_t lineNumber = 0;
+
+    while (std::getline(*saveFile, line)) {
+        lineNumber++;
+        const auto fields = splitSaveLine(line);
+        validateFieldCount(fields, 4, std::string(CHANNEL_SAVE_FILE_PATH),
+                           lineNumber);
+
+        const Channel channel{.uuid = fields[0],
+                              .team_uuid = fields[1],
+                              .name = fields[2],
+                              .description = fields[3],
+                              .thread_uuids = {}};
+        if (!store.addChannel(channel)) {
+            throw std::runtime_error(
+                std::format("Unable to load channel in {} at line {}",
+                            CHANNEL_SAVE_FILE_PATH, lineNumber));
+        }
+    }
+}
+
+void SaveManager::loadThreads(DataStore& store) {
+    auto saveFile = loadFileSetup(std::string(THREAD_SAVE_FILE_PATH));
+    if (!saveFile) {
+        return;
+    }
+
+    std::string line;
+    size_t lineNumber = 0;
+
+    while (std::getline(*saveFile, line)) {
+        lineNumber++;
+        const auto fields = splitSaveLine(line);
+        validateFieldCount(fields, 6, std::string(THREAD_SAVE_FILE_PATH),
+                           lineNumber);
+
+        const Thread thread{
+            .uuid = fields[0],
+            .channel_uuid = fields[1],
+            .creator_uuid = fields[2],
+            .title = fields[3],
+            .body = fields[4],
+            .timestamp = parseTimestamp(
+                fields[5], std::string(THREAD_SAVE_FILE_PATH), lineNumber),
+            .reply_ids = {}};
+        if (!store.addThread(thread)) {
+            throw std::runtime_error(
+                std::format("Unable to load thread in {} at line {}",
+                            THREAD_SAVE_FILE_PATH, lineNumber));
+        }
+    }
+}
+
+void SaveManager::loadReplies(DataStore& store) {
+    auto saveFile = loadFileSetup(std::string(REPLY_SAVE_FILE_PATH));
+    if (!saveFile) {
+        return;
+    }
+
+    std::string line;
+    size_t lineNumber = 0;
+
+    while (std::getline(*saveFile, line)) {
+        lineNumber++;
+        const auto fields = splitSaveLine(line);
+        validateFieldCount(fields, 5, std::string(REPLY_SAVE_FILE_PATH),
+                           lineNumber);
+
+        const Reply reply{
+            .uuid = fields[0],
+            .thread_uuid = fields[1],
+            .user_uuid = fields[2],
+            .body = fields[3],
+            .timestamp = parseTimestamp(
+                fields[4], std::string(REPLY_SAVE_FILE_PATH), lineNumber)};
+        if (!store.addReply(reply.uuid, reply)) {
+            throw std::runtime_error(
+                std::format("Unable to load reply in {} at line {}",
+                            REPLY_SAVE_FILE_PATH, lineNumber));
+        }
+    }
+}
+
+void SaveManager::loadMessages(DataStore& store) {
+    auto saveFile = loadFileSetup(std::string(MESSAGE_SAVE_FILE_PATH));
+    if (!saveFile) {
+        return;
+    }
+
+    std::string line;
+    size_t lineNumber = 0;
+
+    while (std::getline(*saveFile, line)) {
+        lineNumber++;
+        const auto fields = splitSaveLine(line);
+        validateFieldCount(fields, 4, std::string(MESSAGE_SAVE_FILE_PATH),
+                           lineNumber);
+
+        const PrivateMessage message{
+            .sender_uuid = fields[0],
+            .receiver_uuid = fields[1],
+            .body = fields[2],
+            .timestamp = parseTimestamp(
+                fields[3], std::string(MESSAGE_SAVE_FILE_PATH), lineNumber)};
+
+        if (!store.addPrivateMessage(message)) {
+            throw std::runtime_error(
+                std::format("Unable to load private message in {} at line {}",
+                            MESSAGE_SAVE_FILE_PATH, lineNumber));
+        }
+    }
+}
+
+std::optional<std::ifstream> SaveManager::loadFileSetup(
+    const std::string& saveFilePath) {
+    if (!fs::exists(saveFilePath)) {
+        return std::nullopt;
+    }
+
+    std::ifstream saveFile(saveFilePath);
+    if (!saveFile) {
+        throw std::runtime_error(std::format("Cannot read {}", saveFilePath));
+    }
+    return saveFile;
+}
+
+std::vector<std::string> SaveManager::splitSaveLine(const std::string& line) {
+    std::vector<std::string> fields;
+    std::string currentField;
+    bool isInQuotes = false;
+
+    const auto addField = [&fields](const std::string& rawField) {
+        if (rawField.empty()) {
+            fields.push_back(rawField);
+            return;
+        }
+        const bool startsQuoted = rawField.front() == '"';
+        if (const bool endsQuoted = rawField.back() == '"';
+            startsQuoted || endsQuoted) {
+            fields.push_back(parseString(rawField));
+            return;
+        }
+        fields.push_back(rawField);
+    };
+
+    for (size_t i = 0; i < line.length(); i++) {
+        const char character = line[i];
+
+        if (character == '"') {
+            if (isInQuotes && i + 1 < line.length() && line[i + 1] == '"') {
+                currentField += '"';
+                currentField += '"';
+                i++;
+                continue;
+            }
+            isInQuotes = !isInQuotes;
+            currentField += character;
+            continue;
+        }
+
+        if (character == ',' && !isInQuotes) {
+            addField(currentField);
+            currentField.clear();
+            continue;
+        }
+
+        currentField += character;
+    }
+
+    if (isInQuotes) {
+        throw std::invalid_argument("Malformed row: unclosed quotes");
+    }
+
+    addField(currentField);
+    return fields;
+}
+
+void SaveManager::validateFieldCount(const std::vector<std::string>& fields,
+                                     const size_t expectedCount,
+                                     const std::string& saveFilePath,
+                                     const size_t lineNumber) {
+    if (fields.size() != expectedCount) {
+        throw std::runtime_error(std::format(
+            "Invalid format in {} at line {}: expected {} fields, "
+            "got {}",
+            saveFilePath, lineNumber, expectedCount, fields.size()));
+    }
+}
+
+time_t SaveManager::parseTimestamp(const std::string& rawTimestamp,
+                                   const std::string& saveFilePath,
+                                   const size_t lineNumber) {
+    size_t parsedLength = 0;
+
+    const auto timestampAsInteger = std::stoll(rawTimestamp, &parsedLength);
+    if (parsedLength != rawTimestamp.size()) {
+        throw std::runtime_error(
+            std::format("Invalid timestamp in {} at line {}: {}", saveFilePath,
+                        lineNumber, rawTimestamp));
+    }
+    return timestampAsInteger;
+}
+// NOLINTEND(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
