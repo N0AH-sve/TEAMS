@@ -46,7 +46,7 @@
 ** Commands:
 ** /login "user_name"
 **/
-int client_event_logged_in(char const *user_uuid, const char *user_name);
+int client_event_logged_in(char const* user_uuid, const char* user_name);
 
 /**
 ** @brief Must be called when a user logged out (/logout or lost connexion).
@@ -57,7 +57,7 @@ int client_event_logged_in(char const *user_uuid, const char *user_name);
 ** Commands:
 ** /logout
 **/
-int client_event_logged_out(char const *user_uuid, const char *user_name);
+int client_event_logged_out(char const* user_uuid, const char* user_name);
 
 /**
 ** @brief Must be called when the current logged user receives a private message
@@ -67,8 +67,8 @@ int client_event_logged_out(char const *user_uuid, const char *user_name);
 ** Commands:
 ** /send "user_uuid" "message_body"
 **/
-int client_event_private_message_received(char const *user_uuid,
-                                          char const *message_body);
+int client_event_private_message_received(char const* user_uuid,
+                                          char const* message_body);
 
 /**
 ** @brief Must be called when a new reply is posted in a thread
@@ -80,10 +80,10 @@ int client_event_private_message_received(char const *user_uuid,
 ** Commands:
 ** /create "reply_body"
 **/
-int client_event_thread_reply_received(char const *team_uuid,
-                                       char const *thread_uuid,
-                                       char const *user_uuid,
-                                       char const *reply_body);
+int client_event_thread_reply_received(char const* team_uuid,
+                                       char const* thread_uuid,
+                                       char const* user_uuid,
+                                       char const* reply_body);
 
 /**
 ** @brief Must be called when a new team is created
@@ -95,8 +95,8 @@ int client_event_thread_reply_received(char const *team_uuid,
 ** Commands:
 ** /create "team_name" "team_description"
 **/
-int client_event_team_created(char const *team_uuid, char const *team_name,
-                              char const *team_description);
+int client_event_team_created(char const* team_uuid, char const* team_name,
+                              char const* team_description);
 
 /**
 ** @brief Must be called when a channel is created inside of a team
@@ -107,9 +107,9 @@ int client_event_team_created(char const *team_uuid, char const *team_name,
 ** Commands:
 ** /create "channel_name" "channel_description"
 **/
-int client_event_channel_created(char const *channel_uuid,
-                                 char const *channel_name,
-                                 char const *channel_description);
+int client_event_channel_created(char const* channel_uuid,
+                                 char const* channel_name,
+                                 char const* channel_description);
 
 /**
 ** @brief Must be called when a thread is created inside of a channel
@@ -122,10 +122,10 @@ int client_event_channel_created(char const *channel_uuid,
 ** Commands:
 ** /create "thread_title" "thread_body"
 **/
-int client_event_thread_created(char const *thread_uuid, char const *user_uuid,
+int client_event_thread_created(char const* thread_uuid, char const* user_uuid,
                                 time_t thread_timestamp,
-                                char const *thread_title,
-                                char const *thread_body);
+                                char const* thread_title,
+                                char const* thread_body);
 
 /**
 ** @brief Must be called when you requested a list of users from the server
@@ -141,7 +141,7 @@ int client_event_thread_created(char const *thread_uuid, char const *user_uuid,
 ** /users
 ** /subscribed "team_uuid"
 **/
-int client_print_users(char const *user_uuid, char const *user_name,
+int client_print_users(char const* user_uuid, char const* user_name,
                        int user_status);
 
 /**
@@ -157,8 +157,8 @@ int client_print_users(char const *user_uuid, char const *user_name,
 ** /list
 ** /subscribed
 **/
-int client_print_teams(char const *team_uuid, char const *team_name,
-                       char const *team_description);
+int client_print_teams(char const* team_uuid, char const* team_name,
+                       char const* team_description);
 
 /**
 ** @brief Must be called when you requested a list of channels from the server
@@ -172,9 +172,9 @@ int client_print_teams(char const *team_uuid, char const *team_name,
 ** Commands:
 ** /list
 **/
-int client_team_print_channels(char const *channel_uuid,
-                               char const *channel_name,
-                               char const *channel_description);
+int client_team_print_channels(char const* channel_uuid,
+                               char const* channel_name,
+                               char const* channel_description);
 
 /**
 ** @brief Must be called when you requested a list of threads from the server
@@ -190,10 +190,10 @@ int client_team_print_channels(char const *channel_uuid,
 ** Commands:
 ** /list
 **/
-int client_channel_print_threads(char const *thread_uuid, char const *user_uuid,
+int client_channel_print_threads(char const* thread_uuid, char const* user_uuid,
                                  time_t thread_timestamp,
-                                 char const *thread_title,
-                                 char const *thread_body);
+                                 char const* thread_title,
+                                 char const* thread_body);
 
 /**
 ** @brief Must be called when you requested a list of replies from the server
@@ -208,8 +208,8 @@ int client_channel_print_threads(char const *thread_uuid, char const *user_uuid,
 ** Commands:
 ** /list
 **/
-int client_thread_print_replies(char const *thread_uuid, char const *user_uuid,
-                                time_t reply_timestamp, char const *reply_body);
+int client_thread_print_replies(char const* thread_uuid, char const* user_uuid,
+                                time_t reply_timestamp, char const* reply_body);
 
 /**
 ** @brief Must be called when you requested a list of private messages
@@ -223,9 +223,9 @@ int client_thread_print_replies(char const *thread_uuid, char const *user_uuid,
 ** Commands:
 ** /messages "user_uuid"
 **/
-int client_private_message_print_messages(char const *sender_uuid,
+int client_private_message_print_messages(char const* sender_uuid,
                                           time_t message_timestamp,
-                                          char const *message_body);
+                                          char const* message_body);
 
 /**
 ** @brief Must be called when the user try to do an action
@@ -242,7 +242,7 @@ int client_private_message_print_messages(char const *sender_uuid,
 ** /create "reply_body"
 ** /info
 **/
-int client_error_unknown_team(char const *team_uuid);
+int client_error_unknown_team(char const* team_uuid);
 
 /**
 ** @brief Must be called when the user try to do an action
@@ -255,7 +255,7 @@ int client_error_unknown_team(char const *team_uuid);
 ** /create "reply_body"
 ** /info
 **/
-int client_error_unknown_channel(char const *channel_uuid);
+int client_error_unknown_channel(char const* channel_uuid);
 
 /**
 ** @brief Must be called when the user try to do an action
@@ -267,7 +267,7 @@ int client_error_unknown_channel(char const *channel_uuid);
 ** /create "reply_body"
 ** /info
 **/
-int client_error_unknown_thread(char const *thread_uuid);
+int client_error_unknown_thread(char const* thread_uuid);
 
 /**
 ** @brief Must be called when the user try to do an action
@@ -279,7 +279,7 @@ int client_error_unknown_thread(char const *thread_uuid);
 ** /user "user_uuid"
 ** /messages "user_uuid"
 **/
-int client_error_unknown_user(char const *user_uuid);
+int client_error_unknown_user(char const* user_uuid);
 
 /**
 ** @brief Must be called when the user try to do an action he is not allowed
@@ -316,7 +316,7 @@ int client_error_already_exist(void);
 ** /user "user_uuid"
 ** /info
 **/
-int client_print_user(char const *user_uuid, char const *user_name,
+int client_print_user(char const* user_uuid, char const* user_name,
                       int user_status);
 
 /**
@@ -329,8 +329,8 @@ int client_print_user(char const *user_uuid, char const *user_name,
 ** Commands:
 ** /info
 **/
-int client_print_team(char const *team_uuid, char const *team_name,
-                      char const *team_description);
+int client_print_team(char const* team_uuid, char const* team_name,
+                      char const* team_description);
 
 /**
 ** @brief Must be called when you requested an individual channel
@@ -342,8 +342,8 @@ int client_print_team(char const *team_uuid, char const *team_name,
 ** Commands:
 ** /info
 **/
-int client_print_channel(char const *channel_uuid, char const *channel_name,
-                         char const *channel_description);
+int client_print_channel(char const* channel_uuid, char const* channel_name,
+                         char const* channel_description);
 
 /**
 ** @brief Must be called when you requested an individual thread
@@ -357,9 +357,9 @@ int client_print_channel(char const *channel_uuid, char const *channel_name,
 ** Commands:
 ** /info
 **/
-int client_print_thread(char const *thread_uuid, char const *user_uuid,
-                        time_t thread_timestamp, char const *thread_title,
-                        char const *thread_body);
+int client_print_thread(char const* thread_uuid, char const* user_uuid,
+                        time_t thread_timestamp, char const* thread_title,
+                        char const* thread_body);
 
 /**
 ** @brief Must be called when you create a team successfully
@@ -370,8 +370,8 @@ int client_print_thread(char const *thread_uuid, char const *user_uuid,
 ** Commands:
 ** /create "team_name" "team_description"
 **/
-int client_print_team_created(char const *team_uuid, char const *team_name,
-                              char const *team_description);
+int client_print_team_created(char const* team_uuid, char const* team_name,
+                              char const* team_description);
 
 /**
 ** @brief Must be called when you create channel successfully
@@ -382,9 +382,9 @@ int client_print_team_created(char const *team_uuid, char const *team_name,
 ** Commands:
 ** /create "channel_name" "channel_description"
 **/
-int client_print_channel_created(char const *channel_uuid,
-                                 char const *channel_name,
-                                 char const *channel_description);
+int client_print_channel_created(char const* channel_uuid,
+                                 char const* channel_name,
+                                 char const* channel_description);
 
 /**
 ** @brief Must be called when you create a thread successfully
@@ -397,10 +397,10 @@ int client_print_channel_created(char const *channel_uuid,
 ** Commands:
 ** /create "thread_title" "thread_body"
 **/
-int client_print_thread_created(char const *thread_uuid, char const *user_uuid,
+int client_print_thread_created(char const* thread_uuid, char const* user_uuid,
                                 time_t thread_timestamp,
-                                char const *thread_title,
-                                char const *thread_body);
+                                char const* thread_title,
+                                char const* thread_body);
 
 /**
 ** @brief Must be called when you create a reply successfully
@@ -412,8 +412,8 @@ int client_print_thread_created(char const *thread_uuid, char const *user_uuid,
 ** Commands:
 ** /create "reply_body"
 **/
-int client_print_reply_created(char const *thread_uuid, char const *user_uuid,
-                               time_t reply_timestamp, char const *reply_body);
+int client_print_reply_created(char const* thread_uuid, char const* user_uuid,
+                               time_t reply_timestamp, char const* reply_body);
 
 /**
 ** @brief Must be called when you subscribe to a team successfully
@@ -423,7 +423,7 @@ int client_print_reply_created(char const *thread_uuid, char const *user_uuid,
 ** Commands:
 ** /subscribe "team_uuid"
 **/
-int client_print_subscribed(char const *user_uuid, char const *team_uuid);
+int client_print_subscribed(char const* user_uuid, char const* team_uuid);
 
 /**
 ** @brief Must be called when you unsubscribe from a team successfully
@@ -433,6 +433,6 @@ int client_print_subscribed(char const *user_uuid, char const *team_uuid);
 ** Commands:
 ** /unsubscribe "team_uuid"
 **/
-int client_print_unsubscribed(char const *user_uuid, char const *team_uuid);
+int client_print_unsubscribed(char const* user_uuid, char const* team_uuid);
 
 #endif /* LIB_MYTEAMS_LOGGING_CLIENT_H */
