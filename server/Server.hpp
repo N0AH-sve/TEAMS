@@ -31,4 +31,5 @@ class Server {
     static void signalHandler(int signal);
 
     void acceptNewClient();
+    void disconnectClient(int fd);
 };

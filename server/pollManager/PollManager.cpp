@@ -57,3 +57,14 @@ std::vector<int> PollManager::getWriteReadyFds() const {
     }
     return fds;
 }
+
+std::vector<int> PollManager::getErrorFds() const {
+    std::vector<int> fds;
+    for (const auto& pollFd : _fds) {
+        if ((pollFd.revents & (POLLERR | POLLHUP | POLLNVAL)) != 0) {
+            fds.push_back(pollFd.fd);
+        }
+    }
+    return fds;
+}
+

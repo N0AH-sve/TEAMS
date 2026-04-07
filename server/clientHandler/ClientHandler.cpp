@@ -4,6 +4,7 @@
 #include <unistd.h>
 
 #include <span>
+#include <utility>
 #include <vector>
 
 #include "../model/DataStore.hpp"
@@ -13,13 +14,21 @@
 ClientHandler::ClientHandler(DataStore& store)
     : _commandHandler(store, *this) {}
 
-void ClientHandler::onConnect(const int fd) { _buffers[fd] = ClientBuffer{}; }
+void ClientHandler::onConnect(Socket&& clientSocket) {
+    if (!clientSocket.isValid()) {
+        return;
+    }
+    const int fd = clientSocket.fd();
+    ClientBuffer buffer;
+    buffer.socket = std::move(clientSocket);
+    _buffers[fd] = std::move(buffer);
+}
 
 void ClientHandler::onDisconnect(const int fd) { _buffers.erase(fd); }
 
-void ClientHandler::onReadable(const int fd) {
+ReadStatus ClientHandler::onReadable(const int fd) {
     if (!_buffers.contains(fd)) {
-        return;
+        return ReadStatus::DISCONNECT;
     }
     auto& incomingBuffer = _buffers[fd].incoming;
     const auto& socket = _buffers[fd].socket;
@@ -33,14 +42,19 @@ void ClientHandler::onReadable(const int fd) {
 
     if (bytesRead <= 0) {
         incomingBuffer.resize(oldSize);
-        onDisconnect(fd);
-        return;
+        return ReadStatus::DISCONNECT;
     }
 
     incomingBuffer.resize(oldSize + bytesRead);
 
-    while (_tryExtractPacket(fd)) {
+    auto status = _tryExtractPacket(fd);
+    while (status != ExtractStatus::NO_PACKET) {
+        if (status == ExtractStatus::DISCONNECT) {
+            return ReadStatus::DISCONNECT;
+        }
+        status = _tryExtractPacket(fd);
     }
+    return ReadStatus::OK;
 }
 
 WriteStatus ClientHandler::onWritable(const int fd) {
@@ -103,13 +117,13 @@ void ClientHandler::_processPacket(const int fd, const uint8_t* data) {
     _commandHandler.handle(fd, hostHeader, payload);
 }
 
-bool ClientHandler::_tryExtractPacket(const int fd) {
+ClientHandler::ExtractStatus ClientHandler::_tryExtractPacket(const int fd) {
     if (!_buffers.contains(fd)) {
-        return false;
+        return ExtractStatus::DISCONNECT;
     }
     auto& incomingBuffer = _buffers[fd].incoming;
     if (incomingBuffer.size() < MTP_HEADER_LENGTH) {
-        return false;
+        return ExtractStatus::NO_PACKET;
     }
 
     const auto* const networkHeader =
@@ -119,8 +133,7 @@ bool ClientHandler::_tryExtractPacket(const int fd) {
     const auto payloadLength = hostHeader.payload_length;
 
     if (payloadLength > MTP_MAX_PAYLOAD_LENGTH) {
-        onDisconnect(fd);
-        return false;
+        return ExtractStatus::DISCONNECT;
     }
     if (const auto totalSize = MTP_HEADER_LENGTH + payloadLength;
         incomingBuffer.size() >= totalSize) {
@@ -129,7 +142,7 @@ bool ClientHandler::_tryExtractPacket(const int fd) {
         incomingBuffer.erase(incomingBuffer.begin(),
                              incomingBuffer.begin() + totalSize);
         _processPacket(fd, data.data());
-        return true;
+        return ExtractStatus::PACKET;
     }
-    return false;
+    return ExtractStatus::NO_PACKET;
 }

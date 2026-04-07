@@ -15,6 +15,7 @@ class PollManager {
 
     [[nodiscard]] std::vector<int> getReadReadyFds() const;
     [[nodiscard]] std::vector<int> getWriteReadyFds() const;
+    [[nodiscard]] std::vector<int> getErrorFds() const;
 
   private:
     std::vector<pollfd> _fds;

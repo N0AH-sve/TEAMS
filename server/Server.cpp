@@ -2,6 +2,7 @@
 
 #include <csignal>
 #include <iostream>
+#include <utility>
 
 #include "Socket.hpp"
 
@@ -33,15 +34,25 @@ void Server::run() {
             continue;
         }
 
+        for (const auto& fd : _pollManager.getErrorFds()) {
+            if (fd != _socket.fd()) {
+                disconnectClient(fd);
+            }
+        }
+
         for (const auto& fd : _pollManager.getReadReadyFds()) {
             if (fd == _socket.fd()) {
                 acceptNewClient();
             } else {
-                _clientHandler.onReadable(fd);
+                if (_clientHandler.onReadable(fd) == ReadStatus::DISCONNECT) {
+                    disconnectClient(fd);
+                }
             }
         }
         for (const auto& fd : _pollManager.getWriteReadyFds()) {
-            _clientHandler.onWritable(fd);
+            if (_clientHandler.onWritable(fd) == WriteStatus::ERROR) {
+                disconnectClient(fd);
+            }
         }
     }
     stop();
@@ -61,13 +72,19 @@ void Server::signalHandler(const int signal) {
 
 void Server::acceptNewClient() {
     try {
-        const Socket clientSocket = _socket.accept();
+        Socket clientSocket = _socket.accept();
         const int clientFd = clientSocket.fd();
+        _clientHandler.onConnect(std::move(clientSocket));
         _pollManager.addFd(clientFd, POLLIN);
-        _clientHandler.onConnect(clientFd);
         std::cout << "New connection" << std::endl;
     } catch (const std::runtime_error&) {
         std::cout << "acceptNewClient was called, but no clients to accept"
                   << std::endl;
     }
 }
+
+void Server::disconnectClient(const int fd) {
+    _pollManager.removeFd(fd);
+    _clientHandler.onDisconnect(fd);
+}
+
