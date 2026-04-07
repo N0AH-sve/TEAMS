@@ -28,12 +28,12 @@ class SaveManager {
 
     static constexpr std::string_view SAVE_FILE_BACKUP_SUFFIX = ".old";
 
-    static void _saveUsers(const DataStore& store);
-    static void _saveTeams(const DataStore& store);
-    static void _saveChannels(const DataStore& store);
-    static void _saveThreads(const DataStore& store);
-    static void _saveReplies(const DataStore& store);
-    static void _saveMessages(const DataStore& store);
+    static void saveUsers(const DataStore& store);
+    static void saveTeams(const DataStore& store);
+    static void saveChannels(const DataStore& store);
+    static void saveThreads(const DataStore& store);
+    static void saveReplies(const DataStore& store);
+    static void saveMessages(const DataStore& store);
 
     static void validateSaveStructure();
 
