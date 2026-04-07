@@ -1,6 +1,7 @@
 #pragma once
 
-#include <memory>
+#include <functional>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -14,56 +15,49 @@
 
 class DataStore {
   public:
-    const std::unordered_map<std::string, std::shared_ptr<User>>& getUsers()
-        const;
-    const std::unordered_map<std::string, std::shared_ptr<Team>>& getTeams()
-        const;
-    const std::unordered_map<std::string, std::shared_ptr<Channel>>&
+    const std::unordered_map<std::string, User>& getUsers() const;
+    const std::unordered_map<std::string, Team>& getTeams() const;
+    const std::unordered_map<std::string, Channel>&
     getChannels() const;
-    const std::unordered_map<std::string, std::shared_ptr<Thread>>& getThreads()
+    const std::unordered_map<std::string, Thread>& getThreads()
         const;
-    const std::unordered_map<std::string, std::shared_ptr<Reply>>& getReplies()
+    const std::unordered_map<std::string, Reply>& getReplies()
         const;
     const std::vector<PrivateMessage>& getMessages() const;
 
-    void setUsers(
-        const std::unordered_map<std::string, std::shared_ptr<User>>& newUsers);
-    void setTeams(
-        const std::unordered_map<std::string, std::shared_ptr<Team>>& newTeams);
+    void setUsers(const std::unordered_map<std::string, User>& newUsers);
+    void setTeams(const std::unordered_map<std::string, Team>& newTeams);
     void setChannels(
-        const std::unordered_map<std::string, std::shared_ptr<Channel>>&
-            newChannels);
-    void setThreads(
-        const std::unordered_map<std::string, std::shared_ptr<Thread>>&
-            newThreads);
-    void setReplies(
-        const std::unordered_map<std::string, std::shared_ptr<Reply>>&
-            newReplies);
+        const std::unordered_map<std::string, Channel>& newChannels);
+    void setThreads(const std::unordered_map<std::string, Thread>& newThreads);
+    void setReplies(const std::unordered_map<std::string, Reply>& newReplies);
     void setMessages(const std::vector<PrivateMessage>& newMessages);
 
-    std::shared_ptr<User> findUserById(const std::string& id);
-    std::shared_ptr<User> findUserByName(const std::string& name);
-    bool userExists(const std::string& userId) const;
+    std::optional<std::reference_wrapper<User>> findUserById(
+        const std::string& id);
+    std::optional<std::reference_wrapper<User>> findUserByName(
+        const std::string& name);
 
-    std::shared_ptr<Team> findTeamById(const std::string& id);
-    std::shared_ptr<Team> findTeamByName(const std::string& name);
-    bool teamExists(const std::string& teamId) const;
+    std::optional<std::reference_wrapper<Team>> findTeamById(
+        const std::string& id);
+    std::optional<std::reference_wrapper<Team>> findTeamByName(
+        const std::string& name);
 
-    std::shared_ptr<Channel> findChannelById(const std::string& id);
-    std::shared_ptr<Channel> findChannelByName(const std::string& name,
-                                               const std::string& teamId);
-    bool channelExists(const std::string& channelId) const;
-    std::vector<std::shared_ptr<Channel>> getChannelsByTeam(
+    std::optional<std::reference_wrapper<Channel>> findChannelById(
+        const std::string& id);
+    std::optional<std::reference_wrapper<Channel>> findChannelByName(
+        const std::string& name, const std::string& teamId);
+    std::vector<std::reference_wrapper<Channel>> getChannelsByTeam(
         const std::string& teamId);
 
-    std::shared_ptr<Thread> findThreadById(const std::string& id);
-    bool threadExists(const std::string& threadId) const;
-    std::vector<std::shared_ptr<Thread>> getThreadsByChannel(
+    std::optional<std::reference_wrapper<Thread>> findThreadById(
+        const std::string& id);
+    std::vector<std::reference_wrapper<Thread>> getThreadsByChannel(
         const std::string& channelId);
 
-    std::shared_ptr<Reply> findReplyById(const std::string& id);
-    bool replyExists(const std::string& replyId) const;
-    std::vector<std::shared_ptr<Reply>> getRepliesByThread(
+    std::optional<std::reference_wrapper<Reply>> findReplyById(
+        const std::string& id);
+    std::vector<std::reference_wrapper<Reply>> getRepliesByThread(
         const std::string& threadId);
 
     std::vector<PrivateMessage> getMessagesBetweenUsers(
@@ -75,16 +69,16 @@ class DataStore {
     bool isChannelInTeam(const std::string& channelId,
                          const std::string& teamId);
 
-    std::vector<std::shared_ptr<User>> getUsersByTeam(
+    std::vector<std::reference_wrapper<User>> getUsersByTeam(
         const std::string& teamId);
-    std::vector<std::shared_ptr<Team>> getUserTeams(const std::string& userId);
+    std::vector<std::reference_wrapper<Team>> getUserTeams(
+        const std::string& userId);
 
-    bool addUser(const std::shared_ptr<User>& user);
-    bool addTeam(const std::shared_ptr<Team>& team);
-    bool addChannel(const std::shared_ptr<Channel>& channel);
-    bool addThread(const std::shared_ptr<Thread>& thread);
-    bool addReply(const std::string& replyId,
-                  const std::shared_ptr<Reply>& reply);
+    bool addUser(const User& user);
+    bool addTeam(const Team& team);
+    bool addChannel(const Channel& channel);
+    bool addThread(const Thread& thread);
+    bool addReply(const std::string& replyId, const Reply& reply);
     bool addPrivateMessage(const PrivateMessage& message);
 
     bool removeUser(const std::string& userId);
@@ -99,10 +93,10 @@ class DataStore {
                                  const std::string& teamId);
 
   private:
-    std::unordered_map<std::string, std::shared_ptr<User>> users;
-    std::unordered_map<std::string, std::shared_ptr<Team>> teams;
-    std::unordered_map<std::string, std::shared_ptr<Channel>> channels;
-    std::unordered_map<std::string, std::shared_ptr<Thread>> threads;
-    std::unordered_map<std::string, std::shared_ptr<Reply>> replies;
+    std::unordered_map<std::string, User> users;
+    std::unordered_map<std::string, Team> teams;
+    std::unordered_map<std::string, Channel> channels;
+    std::unordered_map<std::string, Thread> threads;
+    std::unordered_map<std::string, Reply> replies;
     std::vector<PrivateMessage> messages;
 };
