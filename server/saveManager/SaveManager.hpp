@@ -37,8 +37,8 @@ class SaveManager {
 
     static void validateSaveStructure();
 
-    static std::ofstream saveSetup(const std::string& saveFilePath);
-    static void saveTeardown(const std::string& saveFilePath);
+    static std::ofstream saveFileSetup(const std::string& saveFilePath);
+    static void saveFileTeardown(const std::string& saveFilePath);
 
     static std::string addBackupSuffix(const std::string& saveFilePath);
 
