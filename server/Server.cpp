@@ -29,7 +29,9 @@ void Server::run() {
 
     _isRunning = 1;
     while (_isRunning != 0) {
-        _pollManager.wait(-1);
+        if (const int waitResult = _pollManager.wait(-1); waitResult == -1) {
+            continue;
+        }
 
         for (const auto& fd : _pollManager.getReadReadyFds()) {
             if (fd == _socket.fd()) {
