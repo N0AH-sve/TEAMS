@@ -49,7 +49,7 @@ Socket Socket::createTcpIpv4() {
 void Socket::setAddressForReuse(const bool enabled) const {
     const int opt = enabled ? 1 : 0;
     if (setsockopt(_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) == -1) {
-        throw makeError("setsockopt(SO_REUSEADDR) failed");
+        throw makeError("setting address for reuse failed");
     }
 }
 
@@ -70,7 +70,8 @@ Socket Socket::accept(sockaddr_in* peerAddress) const {
     sockaddr_in localPeerAddress{};
     socklen_t len = sizeof(localPeerAddress);
 
-    sockaddr_in* outAddr = peerAddress ? peerAddress : &localPeerAddress;
+    sockaddr_in* outAddr =
+        peerAddress != nullptr ? peerAddress : &localPeerAddress;
     const int clientFd =
         ::accept(_fd, reinterpret_cast<sockaddr*>(outAddr), &len);
     if (clientFd == -1) {
@@ -97,7 +98,7 @@ ssize_t Socket::write(const void* buffer, const std::size_t length) const {
 }
 
 void Socket::writeAll(const void* buffer, std::size_t length) const {
-    const auto *ptr = static_cast<const char*>(buffer);
+    const auto* ptr = static_cast<const char*>(buffer);
     while (length > 0) {
         const ssize_t written = write(ptr, length);
         if (written <= 0) {

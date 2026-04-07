@@ -5,7 +5,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "CommandHandler.hpp"
+#include "../commandHandler/CommandHandler.hpp"
 #include "Protocol.hpp"
 
 class DataStore;

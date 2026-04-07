@@ -1,4 +1,4 @@
-#include "PollManager.hpp"
+#include "../PollManager.hpp"
 
 #include <sys/poll.h>
 
@@ -10,6 +10,19 @@ void PollManager::addFd(const int fd, const short events) {
         return;
     }
     _fds.push_back({.fd = fd, .events = events, .revents = 0});
+}
+
+// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+void PollManager::updateFdEvents(const int fd, const short events) {
+    const auto it = std::ranges::find_if(
+        _fds, [fd](const pollfd& entry) { return entry.fd == fd; });
+
+    if (it == _fds.end()) {
+        return;
+    }
+
+    it->events = events;
+    it->revents = 0;
 }
 
 void PollManager::removeFd(const int fd) {

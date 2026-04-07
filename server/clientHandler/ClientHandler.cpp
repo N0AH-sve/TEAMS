@@ -1,4 +1,4 @@
-#include "ClientHandler.hpp"
+#include "../ClientHandler.hpp"
 
 #include <sys/types.h>
 #include <unistd.h>
@@ -8,9 +8,9 @@
 #include <span>
 #include <vector>
 
+#include "../model/DataStore.hpp"
 #include "Constants.hpp"
 #include "Protocol.hpp"
-#include "model/DataStore.hpp"
 
 ClientHandler::ClientHandler(DataStore& store)
     : _commandHandler(store, *this) {}

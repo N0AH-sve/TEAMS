@@ -1,8 +1,8 @@
-#include "CommandHandler.hpp"
+#include "../CommandHandler.hpp"
 
 #include <cstdint>
 
-#include "ClientHandler.hpp"
+#include "../clientHandler/ClientHandler.hpp"
 #include "DataStore.hpp"
 #include "Protocol.hpp"
 
