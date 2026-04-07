@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.28)
 project(MyTeams CXX)
-add_compile_options(-Wall -Wextra)
+set(CMAKE_CXX_STANDARD 20)
+add_compile_options(-Wall -Wextra -Wshadow)
 include_directories(libs/myteams common)
 add_subdirectory(server)
 add_subdirectory(client)
