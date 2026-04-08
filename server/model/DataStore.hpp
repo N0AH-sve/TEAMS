@@ -17,12 +17,9 @@ class DataStore {
   public:
     const std::unordered_map<std::string, User>& getUsers() const;
     const std::unordered_map<std::string, Team>& getTeams() const;
-    const std::unordered_map<std::string, Channel>&
-    getChannels() const;
-    const std::unordered_map<std::string, Thread>& getThreads()
-        const;
-    const std::unordered_map<std::string, Reply>& getReplies()
-        const;
+    const std::unordered_map<std::string, Channel>& getChannels() const;
+    const std::unordered_map<std::string, Thread>& getThreads() const;
+    const std::unordered_map<std::string, Reply>& getReplies() const;
     const std::vector<PrivateMessage>& getMessages() const;
 
     void setUsers(const std::unordered_map<std::string, User>& newUsers);

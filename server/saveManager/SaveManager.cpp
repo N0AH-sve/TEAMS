@@ -571,6 +571,7 @@ time_t SaveManager::parseTimestamp(const std::string& rawTimestamp,
     }
     return timestampAsInteger;
 }
+// NOLINTEND(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
 
 void SaveManager::throwLoadRowError(const std::string& saveFilePath,
                                     const size_t lineNumber,
@@ -579,4 +580,3 @@ void SaveManager::throwLoadRowError(const std::string& saveFilePath,
         std::format("Error while loading '{}' at line {}: {}", saveFilePath,
                     lineNumber, exception.what()));
 }
-// NOLINTEND(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
