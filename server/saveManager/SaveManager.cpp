@@ -113,8 +113,16 @@ std::ofstream SaveManager::saveFileSetup(const std::string& saveFilePath) {
     }
 
     const std::string backupFilePath = addBackupSuffix(saveFilePath);
-
     if (saveExists) {
+        if (fs::exists(backupFilePath)) {
+            if (!fs::is_regular_file(backupFilePath)) {
+                throw std::runtime_error(
+                    std::format("The name of a backup save file ({}) is "
+                                "already taken by a directory",
+                                backupFilePath));
+            }
+            fs::remove(backupFilePath);
+        }
         fs::rename(saveFilePath, backupFilePath);
     }
 
