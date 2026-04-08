@@ -131,7 +131,7 @@ std::ofstream SaveManager::saveFileSetup(const std::string& saveFilePath) {
     if (!saveFile) {
         if (saveExists) {
             std::cout << "Unable to create save file: " << saveFilePath
-                      << ". Kept the previous one unchanged";
+                      << ". Kept the previous one unchanged" << std::endl;
             fs::rename(backupFilePath, saveFilePath);
         }
         throw std::runtime_error(
