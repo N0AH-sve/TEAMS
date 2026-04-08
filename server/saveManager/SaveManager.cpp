@@ -324,9 +324,9 @@ void SaveManager::loadSubscriptions(DataStore& store) {
             validateFieldCount(fields, 2, saveFilePath, lineNumber);
 
             if (!store.subscribeUserToTeam(fields[0], fields[1])) {
-                throw std::runtime_error(std::format(
-                    "Unable to load subscription in {} at line {}",
-                    saveFilePath, lineNumber));
+                throw std::runtime_error(
+                    std::format("Unable to load subscription in {} at line {}",
+                                saveFilePath, lineNumber));
             }
         } catch (const std::exception& exception) {
             throwLoadRowError(saveFilePath, lineNumber, exception);
@@ -382,14 +382,14 @@ void SaveManager::loadThreads(DataStore& store) {
             const auto fields = splitSaveLine(line);
             validateFieldCount(fields, 6, saveFilePath, lineNumber);
 
-            const Thread thread{
-                .uuid = fields[0],
-                .channel_uuid = fields[1],
-                .creator_uuid = fields[2],
-                .title = fields[3],
-                .body = fields[4],
-                .timestamp = parseTimestamp(fields[5], saveFilePath, lineNumber),
-                .reply_ids = {}};
+            const Thread thread{.uuid = fields[0],
+                                .channel_uuid = fields[1],
+                                .creator_uuid = fields[2],
+                                .title = fields[3],
+                                .body = fields[4],
+                                .timestamp = parseTimestamp(
+                                    fields[5], saveFilePath, lineNumber),
+                                .reply_ids = {}};
             if (!store.addThread(thread)) {
                 throw std::runtime_error(
                     std::format("Unable to load thread in {} at line {}",
@@ -421,8 +421,8 @@ void SaveManager::loadReplies(DataStore& store) {
                               .thread_uuid = fields[1],
                               .user_uuid = fields[2],
                               .body = fields[3],
-                              .timestamp = parseTimestamp(fields[4], saveFilePath,
-                                                         lineNumber)};
+                              .timestamp = parseTimestamp(
+                                  fields[4], saveFilePath, lineNumber)};
             if (!store.addReply(reply.uuid, reply)) {
                 throw std::runtime_error(
                     std::format("Unable to load reply in {} at line {}",
@@ -454,7 +454,8 @@ void SaveManager::loadMessages(DataStore& store) {
                 .sender_uuid = fields[0],
                 .receiver_uuid = fields[1],
                 .body = fields[2],
-                .timestamp = parseTimestamp(fields[3], saveFilePath, lineNumber)};
+                .timestamp =
+                    parseTimestamp(fields[3], saveFilePath, lineNumber)};
 
             if (!store.addPrivateMessage(message)) {
                 throw std::runtime_error(std::format(
@@ -491,8 +492,14 @@ std::vector<std::string> SaveManager::splitSaveLine(const std::string& line) {
             return;
         }
         const bool startsQuoted = rawField.front() == '"';
-        if (const bool endsQuoted = rawField.back() == '"';
-            startsQuoted || endsQuoted) {
+        const bool endsQuoted = rawField.back() == '"';
+
+        if (startsQuoted != endsQuoted) {
+            throw std::invalid_argument(
+                "Malformed row: mismatched quote boundaries");
+        }
+
+        if (startsQuoted || endsQuoted) {
             fields.push_back(parseString(rawField));
             return;
         }
@@ -560,8 +567,8 @@ time_t SaveManager::parseTimestamp(const std::string& rawTimestamp,
 void SaveManager::throwLoadRowError(const std::string& saveFilePath,
                                     const size_t lineNumber,
                                     const std::exception& exception) {
-    throw std::runtime_error(std::format(
-        "Error while loading '{}' at line {}: {}", saveFilePath, lineNumber,
-        exception.what()));
+    throw std::runtime_error(
+        std::format("Error while loading '{}' at line {}: {}", saveFilePath,
+                    lineNumber, exception.what()));
 }
 // NOLINTEND(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
