@@ -247,7 +247,8 @@ void SaveManager::load(DataStore& store) {
 
 // NOLINTBEGIN(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
 void SaveManager::loadUsers(DataStore& store) {
-    auto saveFile = loadFileSetup(std::string(USER_SAVE_FILE_PATH));
+    const std::string saveFilePath(USER_SAVE_FILE_PATH);
+    auto saveFile = loadFileSetup(saveFilePath);
     if (!saveFile) {
         return;
     }
@@ -257,22 +258,26 @@ void SaveManager::loadUsers(DataStore& store) {
 
     while (std::getline(*saveFile, line)) {
         lineNumber++;
-        const auto fields = splitSaveLine(line);
-        validateFieldCount(fields, 2, std::string(USER_SAVE_FILE_PATH),
-                           lineNumber);
+        try {
+            const auto fields = splitSaveLine(line);
+            validateFieldCount(fields, 2, saveFilePath, lineNumber);
 
-        if (const User user{
-                .uuid = fields[0], .name = fields[1], .team_uuids = {}};
-            !store.addUser(user)) {
-            throw std::runtime_error(
-                std::format("Unable to load user in {} at line {}",
-                            USER_SAVE_FILE_PATH, lineNumber));
+            if (const User user{
+                    .uuid = fields[0], .name = fields[1], .team_uuids = {}};
+                !store.addUser(user)) {
+                throw std::runtime_error(
+                    std::format("Unable to load user in {} at line {}",
+                                saveFilePath, lineNumber));
+            }
+        } catch (const std::exception& exception) {
+            throwLoadRowError(saveFilePath, lineNumber, exception);
         }
     }
 }
 
 void SaveManager::loadTeams(DataStore& store) {
-    auto saveFile = loadFileSetup(std::string(TEAM_SAVE_FILE_PATH));
+    const std::string saveFilePath(TEAM_SAVE_FILE_PATH);
+    auto saveFile = loadFileSetup(saveFilePath);
     if (!saveFile) {
         return;
     }
@@ -282,25 +287,29 @@ void SaveManager::loadTeams(DataStore& store) {
 
     while (std::getline(*saveFile, line)) {
         lineNumber++;
-        const auto fields = splitSaveLine(line);
-        validateFieldCount(fields, 3, std::string(TEAM_SAVE_FILE_PATH),
-                           lineNumber);
+        try {
+            const auto fields = splitSaveLine(line);
+            validateFieldCount(fields, 3, saveFilePath, lineNumber);
 
-        const Team team{.uuid = fields[0],
-                        .name = fields[1],
-                        .description = fields[2],
-                        .user_uuids = {},
-                        .channel_uuids = {}};
-        if (!store.addTeam(team)) {
-            throw std::runtime_error(
-                std::format("Unable to load team in {} at line {}",
-                            TEAM_SAVE_FILE_PATH, lineNumber));
+            const Team team{.uuid = fields[0],
+                            .name = fields[1],
+                            .description = fields[2],
+                            .user_uuids = {},
+                            .channel_uuids = {}};
+            if (!store.addTeam(team)) {
+                throw std::runtime_error(
+                    std::format("Unable to load team in {} at line {}",
+                                saveFilePath, lineNumber));
+            }
+        } catch (const std::exception& exception) {
+            throwLoadRowError(saveFilePath, lineNumber, exception);
         }
     }
 }
 
 void SaveManager::loadSubscriptions(DataStore& store) {
-    auto saveFile = loadFileSetup(std::string(SUBSCRIPTION_SAVE_FILE_PATH));
+    const std::string saveFilePath(SUBSCRIPTION_SAVE_FILE_PATH);
+    auto saveFile = loadFileSetup(saveFilePath);
     if (!saveFile) {
         return;
     }
@@ -310,20 +319,24 @@ void SaveManager::loadSubscriptions(DataStore& store) {
 
     while (std::getline(*saveFile, line)) {
         lineNumber++;
-        const auto fields = splitSaveLine(line);
-        validateFieldCount(fields, 2, std::string(SUBSCRIPTION_SAVE_FILE_PATH),
-                           lineNumber);
+        try {
+            const auto fields = splitSaveLine(line);
+            validateFieldCount(fields, 2, saveFilePath, lineNumber);
 
-        if (!store.subscribeUserToTeam(fields[0], fields[1])) {
-            throw std::runtime_error(
-                std::format("Unable to load subscription in {} at line {}",
-                            SUBSCRIPTION_SAVE_FILE_PATH, lineNumber));
+            if (!store.subscribeUserToTeam(fields[0], fields[1])) {
+                throw std::runtime_error(std::format(
+                    "Unable to load subscription in {} at line {}",
+                    saveFilePath, lineNumber));
+            }
+        } catch (const std::exception& exception) {
+            throwLoadRowError(saveFilePath, lineNumber, exception);
         }
     }
 }
 
 void SaveManager::loadChannels(DataStore& store) {
-    auto saveFile = loadFileSetup(std::string(CHANNEL_SAVE_FILE_PATH));
+    const std::string saveFilePath(CHANNEL_SAVE_FILE_PATH);
+    auto saveFile = loadFileSetup(saveFilePath);
     if (!saveFile) {
         return;
     }
@@ -333,25 +346,29 @@ void SaveManager::loadChannels(DataStore& store) {
 
     while (std::getline(*saveFile, line)) {
         lineNumber++;
-        const auto fields = splitSaveLine(line);
-        validateFieldCount(fields, 4, std::string(CHANNEL_SAVE_FILE_PATH),
-                           lineNumber);
+        try {
+            const auto fields = splitSaveLine(line);
+            validateFieldCount(fields, 4, saveFilePath, lineNumber);
 
-        const Channel channel{.uuid = fields[0],
-                              .team_uuid = fields[1],
-                              .name = fields[2],
-                              .description = fields[3],
-                              .thread_uuids = {}};
-        if (!store.addChannel(channel)) {
-            throw std::runtime_error(
-                std::format("Unable to load channel in {} at line {}",
-                            CHANNEL_SAVE_FILE_PATH, lineNumber));
+            const Channel channel{.uuid = fields[0],
+                                  .team_uuid = fields[1],
+                                  .name = fields[2],
+                                  .description = fields[3],
+                                  .thread_uuids = {}};
+            if (!store.addChannel(channel)) {
+                throw std::runtime_error(
+                    std::format("Unable to load channel in {} at line {}",
+                                saveFilePath, lineNumber));
+            }
+        } catch (const std::exception& exception) {
+            throwLoadRowError(saveFilePath, lineNumber, exception);
         }
     }
 }
 
 void SaveManager::loadThreads(DataStore& store) {
-    auto saveFile = loadFileSetup(std::string(THREAD_SAVE_FILE_PATH));
+    const std::string saveFilePath(THREAD_SAVE_FILE_PATH);
+    auto saveFile = loadFileSetup(saveFilePath);
     if (!saveFile) {
         return;
     }
@@ -361,29 +378,32 @@ void SaveManager::loadThreads(DataStore& store) {
 
     while (std::getline(*saveFile, line)) {
         lineNumber++;
-        const auto fields = splitSaveLine(line);
-        validateFieldCount(fields, 6, std::string(THREAD_SAVE_FILE_PATH),
-                           lineNumber);
+        try {
+            const auto fields = splitSaveLine(line);
+            validateFieldCount(fields, 6, saveFilePath, lineNumber);
 
-        const Thread thread{
-            .uuid = fields[0],
-            .channel_uuid = fields[1],
-            .creator_uuid = fields[2],
-            .title = fields[3],
-            .body = fields[4],
-            .timestamp = parseTimestamp(
-                fields[5], std::string(THREAD_SAVE_FILE_PATH), lineNumber),
-            .reply_ids = {}};
-        if (!store.addThread(thread)) {
-            throw std::runtime_error(
-                std::format("Unable to load thread in {} at line {}",
-                            THREAD_SAVE_FILE_PATH, lineNumber));
+            const Thread thread{
+                .uuid = fields[0],
+                .channel_uuid = fields[1],
+                .creator_uuid = fields[2],
+                .title = fields[3],
+                .body = fields[4],
+                .timestamp = parseTimestamp(fields[5], saveFilePath, lineNumber),
+                .reply_ids = {}};
+            if (!store.addThread(thread)) {
+                throw std::runtime_error(
+                    std::format("Unable to load thread in {} at line {}",
+                                saveFilePath, lineNumber));
+            }
+        } catch (const std::exception& exception) {
+            throwLoadRowError(saveFilePath, lineNumber, exception);
         }
     }
 }
 
 void SaveManager::loadReplies(DataStore& store) {
-    auto saveFile = loadFileSetup(std::string(REPLY_SAVE_FILE_PATH));
+    const std::string saveFilePath(REPLY_SAVE_FILE_PATH);
+    auto saveFile = loadFileSetup(saveFilePath);
     if (!saveFile) {
         return;
     }
@@ -393,27 +413,30 @@ void SaveManager::loadReplies(DataStore& store) {
 
     while (std::getline(*saveFile, line)) {
         lineNumber++;
-        const auto fields = splitSaveLine(line);
-        validateFieldCount(fields, 5, std::string(REPLY_SAVE_FILE_PATH),
-                           lineNumber);
+        try {
+            const auto fields = splitSaveLine(line);
+            validateFieldCount(fields, 5, saveFilePath, lineNumber);
 
-        const Reply reply{
-            .uuid = fields[0],
-            .thread_uuid = fields[1],
-            .user_uuid = fields[2],
-            .body = fields[3],
-            .timestamp = parseTimestamp(
-                fields[4], std::string(REPLY_SAVE_FILE_PATH), lineNumber)};
-        if (!store.addReply(reply.uuid, reply)) {
-            throw std::runtime_error(
-                std::format("Unable to load reply in {} at line {}",
-                            REPLY_SAVE_FILE_PATH, lineNumber));
+            const Reply reply{.uuid = fields[0],
+                              .thread_uuid = fields[1],
+                              .user_uuid = fields[2],
+                              .body = fields[3],
+                              .timestamp = parseTimestamp(fields[4], saveFilePath,
+                                                         lineNumber)};
+            if (!store.addReply(reply.uuid, reply)) {
+                throw std::runtime_error(
+                    std::format("Unable to load reply in {} at line {}",
+                                saveFilePath, lineNumber));
+            }
+        } catch (const std::exception& exception) {
+            throwLoadRowError(saveFilePath, lineNumber, exception);
         }
     }
 }
 
 void SaveManager::loadMessages(DataStore& store) {
-    auto saveFile = loadFileSetup(std::string(MESSAGE_SAVE_FILE_PATH));
+    const std::string saveFilePath(MESSAGE_SAVE_FILE_PATH);
+    auto saveFile = loadFileSetup(saveFilePath);
     if (!saveFile) {
         return;
     }
@@ -423,21 +446,23 @@ void SaveManager::loadMessages(DataStore& store) {
 
     while (std::getline(*saveFile, line)) {
         lineNumber++;
-        const auto fields = splitSaveLine(line);
-        validateFieldCount(fields, 4, std::string(MESSAGE_SAVE_FILE_PATH),
-                           lineNumber);
+        try {
+            const auto fields = splitSaveLine(line);
+            validateFieldCount(fields, 4, saveFilePath, lineNumber);
 
-        const PrivateMessage message{
-            .sender_uuid = fields[0],
-            .receiver_uuid = fields[1],
-            .body = fields[2],
-            .timestamp = parseTimestamp(
-                fields[3], std::string(MESSAGE_SAVE_FILE_PATH), lineNumber)};
+            const PrivateMessage message{
+                .sender_uuid = fields[0],
+                .receiver_uuid = fields[1],
+                .body = fields[2],
+                .timestamp = parseTimestamp(fields[3], saveFilePath, lineNumber)};
 
-        if (!store.addPrivateMessage(message)) {
-            throw std::runtime_error(
-                std::format("Unable to load private message in {} at line {}",
-                            MESSAGE_SAVE_FILE_PATH, lineNumber));
+            if (!store.addPrivateMessage(message)) {
+                throw std::runtime_error(std::format(
+                    "Unable to load private message in {} at line {}",
+                    saveFilePath, lineNumber));
+            }
+        } catch (const std::exception& exception) {
+            throwLoadRowError(saveFilePath, lineNumber, exception);
         }
     }
 }
@@ -530,5 +555,13 @@ time_t SaveManager::parseTimestamp(const std::string& rawTimestamp,
                         lineNumber, rawTimestamp));
     }
     return timestampAsInteger;
+}
+
+void SaveManager::throwLoadRowError(const std::string& saveFilePath,
+                                    const size_t lineNumber,
+                                    const std::exception& exception) {
+    throw std::runtime_error(std::format(
+        "Error while loading '{}' at line {}: {}", saveFilePath, lineNumber,
+        exception.what()));
 }
 // NOLINTEND(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)

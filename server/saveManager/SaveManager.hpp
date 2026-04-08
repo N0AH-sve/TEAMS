@@ -1,6 +1,7 @@
 #pragma once
 
 #include <ctime>
+#include <exception>
 #include <string_view>
 #include <vector>
 
@@ -73,6 +74,9 @@ class SaveManager {
     static time_t parseTimestamp(const std::string& rawTimestamp,
                                  const std::string& saveFilePath,
                                  size_t lineNumber);
+    [[noreturn]] static void throwLoadRowError(const std::string& saveFilePath,
+                                               size_t lineNumber,
+                                               const std::exception& exception);
 
     static void loadUsers(DataStore& store);
     static void loadTeams(DataStore& store);
