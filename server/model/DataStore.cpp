@@ -1,7 +1,6 @@
 #include "DataStore.hpp"
 
 #include <algorithm>
-#include <memory>
 #include <ranges>
 #include <string>
 #include <unordered_map>
@@ -24,28 +23,23 @@ void eraseId(std::vector<std::string>& values, const std::string& id) {
 }
 }  // namespace
 
-const std::unordered_map<std::string, std::shared_ptr<User>>&
-DataStore::getUsers() const {
+const std::unordered_map<std::string, User>& DataStore::getUsers() const {
     return users;
 }
 
-const std::unordered_map<std::string, std::shared_ptr<Team>>&
-DataStore::getTeams() const {
+const std::unordered_map<std::string, Team>& DataStore::getTeams() const {
     return teams;
 }
 
-const std::unordered_map<std::string, std::shared_ptr<Channel>>&
-DataStore::getChannels() const {
+const std::unordered_map<std::string, Channel>& DataStore::getChannels() const {
     return channels;
 }
 
-const std::unordered_map<std::string, std::shared_ptr<Thread>>&
-DataStore::getThreads() const {
+const std::unordered_map<std::string, Thread>& DataStore::getThreads() const {
     return threads;
 }
 
-const std::unordered_map<std::string, std::shared_ptr<Reply>>&
-DataStore::getReplies() const {
+const std::unordered_map<std::string, Reply>& DataStore::getReplies() const {
     return replies;
 }
 
@@ -54,29 +48,27 @@ const std::vector<PrivateMessage>& DataStore::getMessages() const {
 }
 
 void DataStore::setUsers(
-    const std::unordered_map<std::string, std::shared_ptr<User>>& newUsers) {
+    const std::unordered_map<std::string, User>& newUsers) {
     users = newUsers;
 }
 
 void DataStore::setTeams(
-    const std::unordered_map<std::string, std::shared_ptr<Team>>& newTeams) {
+    const std::unordered_map<std::string, Team>& newTeams) {
     teams = newTeams;
 }
 
 void DataStore::setChannels(
-    const std::unordered_map<std::string, std::shared_ptr<Channel>>&
-        newChannels) {
+    const std::unordered_map<std::string, Channel>& newChannels) {
     channels = newChannels;
 }
 
 void DataStore::setThreads(
-    const std::unordered_map<std::string, std::shared_ptr<Thread>>&
-        newThreads) {
+    const std::unordered_map<std::string, Thread>& newThreads) {
     threads = newThreads;
 }
 
 void DataStore::setReplies(
-    const std::unordered_map<std::string, std::shared_ptr<Reply>>& newReplies) {
+    const std::unordered_map<std::string, Reply>& newReplies) {
     replies = newReplies;
 }
 
@@ -84,125 +76,112 @@ void DataStore::setMessages(const std::vector<PrivateMessage>& newMessages) {
     messages = newMessages;
 }
 
-std::shared_ptr<User> DataStore::findUserById(const std::string& id) {
+std::optional<std::reference_wrapper<User>> DataStore::findUserById(
+    const std::string& id) {
     const auto it = users.find(id);
     if (it == users.end()) {
-        return nullptr;
+        return std::nullopt;
     }
-    return it->second;
+    return std::ref(it->second);
 }
 
-std::shared_ptr<User> DataStore::findUserByName(const std::string& name) {
-    for (const auto& user : users | std::views::values) {
-        if (user && user->name == name) {
-            return user;
+std::optional<std::reference_wrapper<User>> DataStore::findUserByName(
+    const std::string& name) {
+    for (auto& user : users | std::views::values) {
+        if (user.name == name) {
+            return std::ref(user);
         }
     }
-    return nullptr;
+    return std::nullopt;
 }
 
-bool DataStore::userExists(const std::string& userId) const {
-    return users.contains(userId);
-}
-
-std::shared_ptr<Team> DataStore::findTeamById(const std::string& id) {
+std::optional<std::reference_wrapper<Team>> DataStore::findTeamById(
+    const std::string& id) {
     const auto it = teams.find(id);
     if (it == teams.end()) {
-        return nullptr;
+        return std::nullopt;
     }
-    return it->second;
+    return std::ref(it->second);
 }
 
-std::shared_ptr<Team> DataStore::findTeamByName(const std::string& name) {
-    for (const auto& team : teams | std::views::values) {
-        if (team && team->name == name) {
-            return team;
+std::optional<std::reference_wrapper<Team>> DataStore::findTeamByName(
+    const std::string& name) {
+    for (auto& team : teams | std::views::values) {
+        if (team.name == name) {
+            return std::ref(team);
         }
     }
-    return nullptr;
+    return std::nullopt;
 }
 
-bool DataStore::teamExists(const std::string& teamId) const {
-    return teams.contains(teamId);
-}
-
-std::shared_ptr<Channel> DataStore::findChannelById(const std::string& id) {
+std::optional<std::reference_wrapper<Channel>> DataStore::findChannelById(
+    const std::string& id) {
     const auto it = channels.find(id);
     if (it == channels.end()) {
-        return nullptr;
+        return std::nullopt;
     }
-    return it->second;
+    return std::ref(it->second);
 }
 
-std::shared_ptr<Channel> DataStore::findChannelByName(
+std::optional<std::reference_wrapper<Channel>> DataStore::findChannelByName(
     const std::string& name, const std::string& teamId) {
-    for (const auto& channel : channels | std::views::values) {
-        if (channel && channel->name == name && channel->team_uuid == teamId) {
-            return channel;
+    for (auto& channel : channels | std::views::values) {
+        if (channel.name == name && channel.team_uuid == teamId) {
+            return std::ref(channel);
         }
     }
-    return nullptr;
+    return std::nullopt;
 }
 
-bool DataStore::channelExists(const std::string& channelId) const {
-    return channels.contains(channelId);
-}
-
-std::vector<std::shared_ptr<Channel>> DataStore::getChannelsByTeam(
+std::vector<std::reference_wrapper<Channel>> DataStore::getChannelsByTeam(
     const std::string& teamId) {
-    std::vector<std::shared_ptr<Channel>> teamChannels;
+    std::vector<std::reference_wrapper<Channel>> teamChannels;
 
-    for (const auto& channel : channels | std::views::values) {
-        if (channel && channel->team_uuid == teamId) {
-            teamChannels.push_back(channel);
+    for (auto& channel : channels | std::views::values) {
+        if (channel.team_uuid == teamId) {
+            teamChannels.emplace_back(channel);
         }
     }
     return teamChannels;
 }
 
-std::shared_ptr<Thread> DataStore::findThreadById(const std::string& id) {
+std::optional<std::reference_wrapper<Thread>> DataStore::findThreadById(
+    const std::string& id) {
     const auto it = threads.find(id);
     if (it == threads.end()) {
-        return nullptr;
+        return std::nullopt;
     }
-    return it->second;
+    return std::ref(it->second);
 }
 
-bool DataStore::threadExists(const std::string& threadId) const {
-    return threads.contains(threadId);
-}
-
-std::vector<std::shared_ptr<Thread>> DataStore::getThreadsByChannel(
+std::vector<std::reference_wrapper<Thread>> DataStore::getThreadsByChannel(
     const std::string& channelId) {
-    std::vector<std::shared_ptr<Thread>> channelThreads;
+    std::vector<std::reference_wrapper<Thread>> channelThreads;
 
-    for (const auto& thread : threads | std::views::values) {
-        if (thread && thread->channel_uuid == channelId) {
-            channelThreads.push_back(thread);
+    for (auto& thread : threads | std::views::values) {
+        if (thread.channel_uuid == channelId) {
+            channelThreads.emplace_back(thread);
         }
     }
     return channelThreads;
 }
 
-std::shared_ptr<Reply> DataStore::findReplyById(const std::string& id) {
+std::optional<std::reference_wrapper<Reply>> DataStore::findReplyById(
+    const std::string& id) {
     const auto it = replies.find(id);
     if (it == replies.end()) {
-        return nullptr;
+        return std::nullopt;
     }
-    return it->second;
+    return std::ref(it->second);
 }
 
-bool DataStore::replyExists(const std::string& replyId) const {
-    return replies.contains(replyId);
-}
-
-std::vector<std::shared_ptr<Reply>> DataStore::getRepliesByThread(
+std::vector<std::reference_wrapper<Reply>> DataStore::getRepliesByThread(
     const std::string& threadId) {
-    std::vector<std::shared_ptr<Reply>> threadReplies;
+    std::vector<std::reference_wrapper<Reply>> threadReplies;
 
-    for (const auto& reply : replies | std::views::values) {
-        if (reply && reply->thread_uuid == threadId) {
-            threadReplies.push_back(reply);
+    for (auto& reply : replies | std::views::values) {
+        if (reply.thread_uuid == threadId) {
+            threadReplies.emplace_back(reply);
         }
     }
     return threadReplies;
@@ -242,8 +221,8 @@ bool DataStore::isInTeam(const std::string& userId, const std::string& teamId) {
     if (!team) {
         return false;
     }
-    return std::ranges::find(team->user_uuids, userId) !=
-           team->user_uuids.end();
+    return std::ranges::find(team->get().user_uuids, userId) !=
+           team->get().user_uuids.end();
 }
 
 // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
@@ -253,117 +232,116 @@ bool DataStore::isChannelInTeam(const std::string& channelId,
     if (!channel) {
         return false;
     }
-    return channel->team_uuid == teamId;
+    return channel->get().team_uuid == teamId;
 }
 
-std::vector<std::shared_ptr<User>> DataStore::getUsersByTeam(
+std::vector<std::reference_wrapper<User>> DataStore::getUsersByTeam(
     const std::string& teamId) {
-    std::vector<std::shared_ptr<User>> teamUsers;
+    std::vector<std::reference_wrapper<User>> teamUsers;
     const auto team = findTeamById(teamId);
 
     if (!team) {
         return teamUsers;
     }
 
-    for (const auto& userId : team->user_uuids) {
+    for (const auto& userId : team->get().user_uuids) {
         if (const auto user = findUserById(userId)) {
-            teamUsers.push_back(user);
+            teamUsers.emplace_back(user->get());
         }
     }
     return teamUsers;
 }
 
-std::vector<std::shared_ptr<Team>> DataStore::getUserTeams(
+std::vector<std::reference_wrapper<Team>> DataStore::getUserTeams(
     const std::string& userId) {
-    std::vector<std::shared_ptr<Team>> userTeams;
+    std::vector<std::reference_wrapper<Team>> userTeams;
     const auto user = findUserById(userId);
 
     if (!user) {
         return userTeams;
     }
 
-    for (const auto& teamId : user->team_uuids) {
+    for (const auto& teamId : user->get().team_uuids) {
         if (const auto team = findTeamById(teamId)) {
-            userTeams.push_back(team);
+            userTeams.emplace_back(team->get());
         }
     }
     return userTeams;
 }
 
-bool DataStore::addUser(const std::shared_ptr<User>& user) {
-    if (!user || user->uuid.empty() || userExists(user->uuid)) {
+bool DataStore::addUser(const User& user) {
+    if (user.uuid.empty() || users.contains(user.uuid)) {
         return false;
     }
-    users[user->uuid] = user;
+    users[user.uuid] = user;
     return true;
 }
 
-bool DataStore::addTeam(const std::shared_ptr<Team>& team) {
-    if (!team || team->uuid.empty() || teamExists(team->uuid)) {
+bool DataStore::addTeam(const Team& team) {
+    if (team.uuid.empty() || teams.contains(team.uuid)) {
         return false;
     }
-    teams[team->uuid] = team;
+    teams[team.uuid] = team;
     return true;
 }
 
-bool DataStore::addChannel(const std::shared_ptr<Channel>& channel) {
-    if (!channel || channel->uuid.empty() || channel->team_uuid.empty() ||
-        channelExists(channel->uuid)) {
+bool DataStore::addChannel(const Channel& channel) {
+    if (channel.uuid.empty() || channel.team_uuid.empty() ||
+        channels.contains(channel.uuid)) {
         return false;
     }
 
-    const auto team = findTeamById(channel->team_uuid);
+    const auto team = findTeamById(channel.team_uuid);
     if (!team) {
         return false;
     }
 
-    channels[channel->uuid] = channel;
-    if (!containsId(team->channel_uuids, channel->uuid)) {
-        team->channel_uuids.push_back(channel->uuid);
+    channels[channel.uuid] = channel;
+    if (!containsId(team->get().channel_uuids, channel.uuid)) {
+        team->get().channel_uuids.push_back(channel.uuid);
     }
     return true;
 }
 
-bool DataStore::addThread(const std::shared_ptr<Thread>& thread) {
-    if (!thread || thread->uuid.empty() || thread->channel_uuid.empty() ||
-        threadExists(thread->uuid)) {
+bool DataStore::addThread(const Thread& thread) {
+    if (thread.uuid.empty() || thread.channel_uuid.empty() ||
+        threads.contains(thread.uuid)) {
         return false;
     }
 
-    const auto channel = findChannelById(thread->channel_uuid);
+    const auto channel = findChannelById(thread.channel_uuid);
     if (!channel) {
         return false;
     }
 
-    threads[thread->uuid] = thread;
-    if (!containsId(channel->thread_uuids, thread->uuid)) {
-        channel->thread_uuids.push_back(thread->uuid);
+    threads[thread.uuid] = thread;
+    if (!containsId(channel->get().thread_uuids, thread.uuid)) {
+        channel->get().thread_uuids.push_back(thread.uuid);
     }
     return true;
 }
 
-bool DataStore::addReply(const std::string& replyId,
-                         const std::shared_ptr<Reply>& reply) {
-    if (!reply || replyId.empty() || reply->thread_uuid.empty() ||
-        replyExists(replyId)) {
+bool DataStore::addReply(const std::string& replyId, const Reply& reply) {
+    if (replyId.empty() || reply.thread_uuid.empty() ||
+        replies.contains(replyId)) {
         return false;
     }
 
-    const auto thread = findThreadById(reply->thread_uuid);
+    const auto thread = findThreadById(reply.thread_uuid);
     if (!thread) {
         return false;
     }
 
     replies[replyId] = reply;
-    if (!containsId(thread->reply_ids, replyId)) {
-        thread->reply_ids.push_back(replyId);
+    if (!containsId(thread->get().reply_ids, replyId)) {
+        thread->get().reply_ids.push_back(replyId);
     }
     return true;
 }
 
 bool DataStore::addPrivateMessage(const PrivateMessage& message) {
-    if (!userExists(message.sender_uuid) ||
-        !userExists(message.receiver_uuid)) {
+    if (!users.contains(message.sender_uuid) ||
+        !users.contains(message.receiver_uuid)) {
         return false;
     }
     messages.push_back(message);
@@ -371,14 +349,12 @@ bool DataStore::addPrivateMessage(const PrivateMessage& message) {
 }
 
 bool DataStore::removeUser(const std::string& userId) {
-    if (!userExists(userId)) {
+    if (!users.contains(userId)) {
         return false;
     }
 
-    for (const auto& team : teams | std::views::values) {
-        if (team) {
-            eraseId(team->user_uuids, userId);
-        }
+    for (auto& team : teams | std::views::values) {
+        eraseId(team.user_uuids, userId);
     }
 
     std::erase_if(messages, [&](const PrivateMessage& message) {
@@ -395,14 +371,14 @@ bool DataStore::removeTeam(const std::string& teamId) {
         return false;
     }
 
-    for (const auto channelIds = team->channel_uuids;
+    for (const auto channelIds = team->get().channel_uuids;
          const auto& channelId : channelIds) {
         removeChannel(channelId);
     }
 
-    for (const auto& userId : team->user_uuids) {
+    for (const auto& userId : team->get().user_uuids) {
         if (const auto user = findUserById(userId)) {
-            eraseId(user->team_uuids, teamId);
+            eraseId(user->get().team_uuids, teamId);
         }
     }
 
@@ -416,13 +392,13 @@ bool DataStore::removeChannel(const std::string& channelId) {
         return false;
     }
 
-    for (const auto threadIds = channel->thread_uuids;
+    for (const auto threadIds = channel->get().thread_uuids;
          const auto& threadId : threadIds) {
         removeThread(threadId);
     }
 
-    if (const auto team = findTeamById(channel->team_uuid)) {
-        eraseId(team->channel_uuids, channelId);
+    if (const auto team = findTeamById(channel->get().team_uuid)) {
+        eraseId(team->get().channel_uuids, channelId);
     }
 
     channels.erase(channelId);
@@ -435,15 +411,15 @@ bool DataStore::removeThread(const std::string& threadId) {
         return false;
     }
 
-    for (const auto& replyId : thread->reply_ids) {
+    for (const auto& replyId : thread->get().reply_ids) {
         replies.erase(replyId);
     }
     std::erase_if(replies, [&](const auto& entry) {
-        return entry.second && entry.second->thread_uuid == threadId;
+        return entry.second.thread_uuid == threadId;
     });
 
-    if (const auto channel = findChannelById(thread->channel_uuid)) {
-        eraseId(channel->thread_uuids, threadId);
+    if (const auto channel = findChannelById(thread->get().channel_uuid)) {
+        eraseId(channel->get().thread_uuids, threadId);
     }
 
     threads.erase(threadId);
@@ -456,8 +432,8 @@ bool DataStore::removeReply(const std::string& replyId) {
         return false;
     }
 
-    if (const auto thread = findThreadById(reply->thread_uuid)) {
-        eraseId(thread->reply_ids, replyId);
+    if (const auto thread = findThreadById(reply->get().thread_uuid)) {
+        eraseId(thread->get().reply_ids, replyId);
     }
 
     replies.erase(replyId);
@@ -473,11 +449,11 @@ bool DataStore::subscribeUserToTeam(const std::string& userId,
         return false;
     }
 
-    if (!containsId(user->team_uuids, teamId)) {
-        user->team_uuids.push_back(teamId);
+    if (!containsId(user->get().team_uuids, teamId)) {
+        user->get().team_uuids.push_back(teamId);
     }
-    if (!containsId(team->user_uuids, userId)) {
-        team->user_uuids.push_back(userId);
+    if (!containsId(team->get().user_uuids, userId)) {
+        team->get().user_uuids.push_back(userId);
     }
     return true;
 }
@@ -491,9 +467,9 @@ bool DataStore::unsubscribeUserFromTeam(const std::string& userId,
         return false;
     }
 
-    const bool wasInUser = containsId(user->team_uuids, teamId);
-    const bool wasInTeam = containsId(team->user_uuids, userId);
-    eraseId(user->team_uuids, teamId);
-    eraseId(team->user_uuids, userId);
+    const bool wasInUser = containsId(user->get().team_uuids, teamId);
+    const bool wasInTeam = containsId(team->get().user_uuids, userId);
+    eraseId(user->get().team_uuids, teamId);
+    eraseId(team->get().user_uuids, userId);
     return wasInUser || wasInTeam;
 }
