@@ -16,7 +16,7 @@ namespace client {
 
 class Client {
   public:
-    Client(const std::string &ip, uint16_t port);
+    Client(const std::string& ip, uint16_t port);
 
     void run();
 
@@ -29,7 +29,7 @@ class Client {
     void _onStdinReadable();
     void _onSocketWritable();
 
-    void _send(const mtp_header_t &header, const void *payload);
+    void _send(const mtp_header_t& header, const void* payload);
 };
 
 }  // namespace client

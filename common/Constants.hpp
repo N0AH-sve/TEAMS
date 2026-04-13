@@ -2,12 +2,12 @@
 
 #include <cstdint>
 
-#define MTP_SIGNATURE 0x4D54
-#define MTP_MAX_PAYLOAD_LENGTH 65535
-#define MPT_HEADER_LENGTH 12
+constexpr uint16_t MTP_SIGNATURE = 0x4D54;
+constexpr auto MTP_MAX_PAYLOAD_LENGTH = 65535;
+constexpr auto MTP_HEADER_LENGTH = 12;
 
-#define UUID_LENGTH 37
+constexpr auto UUID_LENGTH = 37;
 
-#define MAX_NAME_LENGTH 32
-#define MAX_DESCRIPTION_LENGTH 255
-#define MAX_BODY_LENGTH 512
+constexpr auto MAX_NAME_LENGTH = 32;
+constexpr auto MAX_DESCRIPTION_LENGTH = 255;
+constexpr auto MAX_BODY_LENGTH = 512;

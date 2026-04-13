@@ -4,8 +4,9 @@ set(CLIENT_SOURCES
         Context.hpp
         EventHandler.hpp
         Client.cpp
+        ../common/Socket.cpp
 )
 
 add_executable(myteams_cli ${CLIENT_SOURCES})
 
-target_link_libraries(myteams_server PRIVATE ${CMAKE_SOURCE_DIR}/libs/myteams/libmyteams.so)
+target_link_libraries(myteams_cli PRIVATE ${CMAKE_SOURCE_DIR}/libs/myteams/libmyteams.so)
