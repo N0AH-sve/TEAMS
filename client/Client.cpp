@@ -5,10 +5,10 @@
 ** Client
 */
 
-#include <arpa/inet.h>
-#include <unistd.h>
 #include "Client.hpp"
 
+#include <arpa/inet.h>
+#include <sys/poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -19,7 +19,7 @@ namespace client {
 Client::Client(const std::string& ip, uint16_t port) {
     _socketFd = socket(AF_INET, SOCK_STREAM, 0);
     if (_socketFd == -1) {
-        //throw std::err("Failed to create socket");
+        // throw std::err("Failed to create socket");
     }
 
     struct sockaddr_in serverAddr{};
@@ -30,9 +30,10 @@ Client::Client(const std::string& ip, uint16_t port) {
         close(_socketFd);
         // throw std::erreu("Invalid address");
     }
-    if (connect(_socketFd, (struct sockaddr*)&serverAddr, sizeof(serverAddr)) < 0) {
+    if (connect(_socketFd, (struct sockaddr*)&serverAddr, sizeof(serverAddr)) <
+        0) {
         close(_socketFd);
-        //throw std::runtime_error("Connection failed");
+        // throw std::runtime_error("Connection failed");
     }
     Context ctx;
     ctx.channel_uuid = INITIAL_STATE;
@@ -41,7 +42,30 @@ Client::Client(const std::string& ip, uint16_t port) {
     _context = ctx;
 }
 
+Client::~Client() { close(_socketFd); }
+
 void Client::run() {
+    struct pollfd fds[2];
+
+    fds[0].fd = STDIN_FILENO;
+    fds[0].events = POLLIN;
+
+    fds[1].fd = _socketFd;
+    fds[1].events = POLLIN;
+
+    while (true) {
+        int ret = poll(fds, 2, -1);
+        if (ret == -1) break;
+        if (fds[0].revents & POLLIN) {
+            _onStdinReadable();
+        }
+        if (fds[1].revents & POLLIN) {
+            _onSocketReadable();
+        }
+        if (fds[1].revents & (POLLHUP | POLLERR)) {
+            break;
+        }
+    }
 }
 
 void Client::_onSocketReadable() {}
