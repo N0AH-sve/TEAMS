@@ -3,6 +3,9 @@ set(SERVER_SOURCES
         argumentParser/ArgumentParser.cpp
         clientHandler/ClientHandler.cpp
         commandHandler/CommandHandler.cpp
+        commandHandler/CommandHandler_login.cpp
+        commandHandler/CommandHandler_users.cpp
+        commandHandler/CommandHandler_teams.cpp
         main.cpp
         model/DataStore.cpp
         pollManager/PollManager.cpp

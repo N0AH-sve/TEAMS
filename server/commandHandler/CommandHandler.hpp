@@ -19,9 +19,8 @@ class CommandHandler {
     void onDisconnect(int fd);
 
   private:
-    using Handler =
-        std::function<void(int fd, const mtp_header_t& header,
-                           const uint8_t* payload)>;
+    using Handler = std::function<void(int fd, const mtp_header_t& header,
+                                       const uint8_t* payload)>;
 
     std::reference_wrapper<DataStore> _dataStore;
     std::reference_wrapper<ClientHandler> _clientHandler;
