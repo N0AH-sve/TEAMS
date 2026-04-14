@@ -135,7 +135,8 @@ bool CommandDispatcher::_validateArgs(
         return false;
     }
     for (std::size_t i = 0; i < args.size(); ++i) {
-        std::size_t const maxLen = (i < maxLengths.size()) ? maxLengths.at(i) : 0;
+        std::size_t const maxLen =
+            (i < maxLengths.size()) ? maxLengths.at(i) : 0;
         if (maxLen > 0 && args.at(i).size() > maxLen) {
             std::cout << "[ERROR] the arg " << (i + 1) << " is too big ("
                       << maxLen << ").\n";
@@ -190,23 +191,30 @@ void CommandDispatcher::_help(const CommandArgs& /*unused*/,
 }
 
 void CommandDispatcher::_login(const CommandArgs& args, Context& /*unused*/) {
-    if (!_validateArgs(args, 1, {MAX_NAME_LENGTH}, "/login [\"user_name\"]"))
+    if (!_validateArgs(args, 1, {MAX_NAME_LENGTH}, "/login [\"user_name\"]")) {
         return;
+    }
     // std::cout << "[TODO] Envoyer LOGIN pour user : " << args[0] << "\n";
 }
 
 void CommandDispatcher::_logout(const CommandArgs& args, Context& /*unused*/) {
-    if (!_validateArgs(args, 0, {}, "/logout")) return;
+    if (!_validateArgs(args, 0, {}, "/logout")) {
+        return;
+    }
     // std::cout << "[TODO] Envoyer LOGOUT\n";
 }
 
 void CommandDispatcher::_users(const CommandArgs& args, Context& /*unused*/) {
-    if (!_validateArgs(args, 0, {}, "/users")) return;
+    if (!_validateArgs(args, 0, {}, "/users")) {
+        return;
+    }
     // std::cout << "[TODO] Envoyer USERS\n";
 }
 
 void CommandDispatcher::_user(const CommandArgs& args, Context& /*unused*/) {
-    if (!_validateArgs(args, 1, {UUID_LENGTH}, "/user [\"user_uuid\"]")) return;
+    if (!_validateArgs(args, 1, {UUID_LENGTH}, "/user [\"user_uuid\"]")) {
+        return;
+    }
     // std::cout << "[TODO] Envoyer USER " << args[0] << "\n";
 }
 
@@ -214,21 +222,23 @@ void CommandDispatcher::_send(const CommandArgs& args, Context& /*unused*/) {
     if (!_validateArgs(args, 2, {UUID_LENGTH, MAX_BODY_LENGTH},
                        "/send [\"user_uuid\"] [\"message_body\"]"))
         return;
-    // std::cout << "[TODO] Envoyer SEND to=" << args[0] << " msg=" << args[1]
-    << "\n";
+    std::cout << "[TODO] Envoyer SEND to=" << args[0] << " msg=" << args[1]
+              << "\n";
 }
 
 void CommandDispatcher::_messages(const CommandArgs& args,
                                   Context& /*unused*/) {
-    if (!_validateArgs(args, 1, {UUID_LENGTH}, "/messages [\"user_uuid\"]"))
+    if (!_validateArgs(args, 1, {UUID_LENGTH}, "/messages [\"user_uuid\"]")) {
         return;
+    }
     // std::cout << "[TODO] Envoyer MESSAGES for=" << args[0] << "\n";
 }
 
 void CommandDispatcher::_subscribe(const CommandArgs& args,
                                    Context& /*unused*/) {
-    if (!_validateArgs(args, 1, {UUID_LENGTH}, "/subscribe [\"team_uuid\"]"))
+    if (!_validateArgs(args, 1, {UUID_LENGTH}, "/subscribe [\"team_uuid\"]")) {
         return;
+    }
     // std::cout << "[TODO] Envoyer SUBSCRIBE team=" << args[0] << "\n";
 }
 
@@ -242,16 +252,19 @@ void CommandDispatcher::_subscribed(const CommandArgs& args,
         std::cout << "[ERROR] UUID too big (max " << UUID_LENGTH << ")\n";
         return;
     }
-    if (args.empty())
+    if (args.empty()) {
         // std::cout << "[TODO] Envoyer SUBSCRIBED (toutes les équipes)\n";
-        else
-    // std::cout << "[TODO] Envoyer SUBSCRIBED team=" << args[0] << "\n";
+    } else {
+        // std::cout << "[TODO] Envoyer SUBSCRIBED team=" << args[0] << "\n";
+    }
 }
 
 void CommandDispatcher::_unsubscribe(const CommandArgs& args,
                                      Context& /*unused*/) {
-    if (!_validateArgs(args, 1, {UUID_LENGTH}, "/unsubscribe [\"team_uuid\"]"))
+    if (!_validateArgs(args, 1, {UUID_LENGTH},
+                       "/unsubscribe [\"team_uuid\"]")) {
         return;
+    }
     // std::cout << "[TODO] Envoyer UNSUBSCRIBE team=" << args[0] << "\n";
 }
 
@@ -262,7 +275,7 @@ void CommandDispatcher::_use(const CommandArgs& args, Context& ctx) {
         return;
     }
     for (std::size_t i = 0; i < args.size(); ++i) {
-        if (args[i].size() > UUID_LENGTH) {
+        if (args.at(i).size() > UUID_LENGTH) {
             std::cout << "[ERROR] UUID " << (i + 1) << " too big (max "
                       << UUID_LENGTH << ")\n";
             return;
@@ -271,9 +284,9 @@ void CommandDispatcher::_use(const CommandArgs& args, Context& ctx) {
     ctx.team_uuid = std::string(INITIAL_STATE);
     ctx.channel_uuid = std::string(INITIAL_STATE);
     ctx.thread_uuid = std::string(INITIAL_STATE);
-    if (args.size() >= 1) ctx.team_uuid = args[0];
-    if (args.size() >= 2) ctx.channel_uuid = args[1];
-    if (args.size() >= 3) ctx.thread_uuid = args[2];
+    if (args.size() >= 1) ctx.team_uuid = args.at(0);
+    if (args.size() >= 2) ctx.channel_uuid = args.at(1);
+    if (args.size() >= 3) ctx.thread_uuid = args.at(2);
     std::cout << "[CTX] team=" << ctx.team_uuid
               << " channel=" << ctx.channel_uuid
               << " thread=" << ctx.thread_uuid << "\n";
@@ -282,33 +295,39 @@ void CommandDispatcher::_use(const CommandArgs& args, Context& ctx) {
 void CommandDispatcher::_create(const CommandArgs& args, Context& ctx) {
     if (_hasTeam(ctx) && _hasChannel(ctx) && _hasThread(ctx)) {
         if (!_validateArgs(args, 1, {MAX_BODY_LENGTH},
-                           "/create [\"comment_body\"]"))
+                           "/create [\"comment_body\"]")) {
             return;
-        std::cout << "[TODO] CREATE reply body=" << args[0] << "\n";
+        }
+        std::cout << "[TODO] CREATE reply body=" << args.at(0) << "\n";
     } else if (_hasTeam(ctx) && _hasChannel(ctx)) {
         if (!_validateArgs(args, 2, {MAX_NAME_LENGTH, MAX_BODY_LENGTH},
-                           "/create [\"thread_title\"] [\"thread_message\"]"))
+                           "/create [\"thread_title\"] [\"thread_message\"]")) {
             return;
-        std::cout << "[TODO] CREATE thread title=" << args[0]
-                  << " msg=" << args[1] << "\n";
+        }
+        std::cout << "[TODO] CREATE thread title=" << args.at(0)
+                  << " msg=" << args.at(1) << "\n";
     } else if (_hasTeam(ctx)) {
         if (!_validateArgs(
                 args, 2, {MAX_NAME_LENGTH, MAX_DESCRIPTION_LENGTH},
-                "/create [\"channel_name\"] [\"channel_description\"]"))
+                "/create [\"channel_name\"] [\"channel_description\"]")) {
             return;
-        std::cout << "[TODO] CREATE channel name=" << args[0]
-                  << " desc=" << args[1] << "\n";
+        }
+        std::cout << "[TODO] CREATE channel name=" << args.at(0)
+                  << " desc=" << args.at(1) << "\n";
     } else {
         if (!_validateArgs(args, 2, {MAX_NAME_LENGTH, MAX_DESCRIPTION_LENGTH},
-                           "/create [\"team_name\"] [\"team_description\"]"))
+                           "/create [\"team_name\"] [\"team_description\"]")) {
             return;
-        std::cout << "[TODO] CREATE team name=" << args[0]
-                  << " desc=" << args[1] << "\n";
+        }
+        std::cout << "[TODO] CREATE team name=" << args.at(0)
+                  << " desc=" << args.at(1) << "\n";
     }
 }
 
 void CommandDispatcher::_list(const CommandArgs& args, Context& ctx) {
-    if (!_validateArgs(args, 0, {}, "/list")) return;
+    if (!_validateArgs(args, 0, {}, "/list")) {
+        return;
+    }
 
     if (_hasTeam(ctx) && _hasChannel(ctx) && _hasThread(ctx)) {
         std::cout << "[TODO] LIST replies\n";
@@ -322,7 +341,9 @@ void CommandDispatcher::_list(const CommandArgs& args, Context& ctx) {
 }
 
 void CommandDispatcher::_info(const CommandArgs& args, Context& ctx) {
-    if (!_validateArgs(args, 0, {}, "/info")) return;
+    if (!_validateArgs(args, 0, {}, "/info")) {
+        return;
+    }
 
     if (_hasTeam(ctx) && _hasChannel(ctx) && _hasThread(ctx)) {
         std::cout << "[TODO] INFO thread=" << ctx.thread_uuid << "\n";

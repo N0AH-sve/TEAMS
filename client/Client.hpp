@@ -12,6 +12,7 @@
 #include <memory>
 #include <string>
 
+#include "CommandHandler.hpp"
 #include "Context.hpp"
 #include "Protocol.hpp"
 
@@ -42,6 +43,7 @@ class Client {
     void ClientContextFactory();
     void clientContext(const std::string &ctxt);
     std::map<std::string, std::function<void()>> _factory;
+    CommandDispatcher _dispatcher;
 };
 
 }  // namespace client
