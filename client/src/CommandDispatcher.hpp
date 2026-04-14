@@ -2,58 +2,30 @@
 ** EPITECH PROJECT, 2026
 ** MyTeams
 ** File description:
-** CommandHandler
+** CommandDispatcher
 */
 
-#pragma once
-
-#include <functional>
-#include <map>
-#include <optional>
-#include <string>
-#include <vector>
-
-#include "Context.hpp"
+#include "CommandParser.hpp"
 
 namespace client {
-
-inline constexpr std::size_t MAX_NAME_LENGTH = 32;
-inline constexpr std::size_t MAX_DESCRIPTION_LENGTH = 255;
-inline constexpr std::size_t MAX_BODY_LENGTH = 512;
-inline constexpr std::size_t UUID_LENGTH = 36;
-
-struct ParseResult {
-    bool ok = false;
-    std::string error = {};
-    std::string command = {};
-    std::vector<std::string> args = {};
-};
-
-class CommandParser {
-  public:
-    static ParseResult parse(const std::string& line);
-
-  private:
-    static std::optional<std::string> extractQuoted(const std::string& line,
-                                                    std::size_t& pos);
-};
-
-using CommandArgs = std::vector<std::string>;
-using CommandHandler = std::function<void(const CommandArgs&, Context&)>;
 class CommandDispatcher {
   public:
-    CommandDispatcher();
+    explicit CommandDispatcher(SendFct sendFn);
 
     bool dispatch(const ParseResult& parsed, Context& ctx);
 
+    void setUserUuid(const std::string& uuid) { _userUuid = uuid; }
+
   private:
-    bool _validateArgs(const CommandArgs& args, std::size_t expectedCount,
+    static bool _validateArgs(const CommandArgs& args, std::size_t expectedCount,
                        const std::vector<std::size_t>& maxLengths,
-                       const std::string& usage) const;
+                       const std::string& usage);
 
     bool _hasTeam(const Context& ctx) const;
     bool _hasChannel(const Context& ctx) const;
     bool _hasThread(const Context& ctx) const;
+
+    mtp_header_t _makeHeader(CommandCode cmd, uint32_t payloadLen) const;
 
     void _help(const CommandArgs&, Context&);
     void _login(const CommandArgs&, Context&);
@@ -66,12 +38,12 @@ class CommandDispatcher {
     void _subscribed(const CommandArgs&, Context&);
     void _unsubscribe(const CommandArgs&, Context&);
     void _use(const CommandArgs&, Context&);
-
     void _create(const CommandArgs&, Context&);
     void _list(const CommandArgs&, Context&);
     void _info(const CommandArgs&, Context&);
 
     std::map<std::string, CommandHandler> _handlers;
+    SendFct _sendFn;
+    std::string _userUuid;
 };
-
 }  // namespace client

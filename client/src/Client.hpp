@@ -12,7 +12,8 @@
 #include <memory>
 #include <string>
 
-#include "CommandHandler.hpp"
+#include "CommandDispatcher.hpp"
+#include "CommandParser.hpp"
 #include "Context.hpp"
 #include "Protocol.hpp"
 
@@ -31,19 +32,15 @@ class Client {
     Context _context;
     std::string _input;
 
-    bool _check_input();
-    void _handle_context();
 
     void _onSocketReadable();
     void _onStdinReadable();
     void _onSocketWritable();
 
     void _send(const mtp_header_t &header, const void *payload);
-
-    void ClientContextFactory();
-    void clientContext(const std::string &ctxt);
     std::map<std::string, std::function<void()>> _factory;
     CommandDispatcher _dispatcher;
+
 };
 
 }  // namespace client

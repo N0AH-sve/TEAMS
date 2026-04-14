@@ -1,12 +1,14 @@
 set(CLIENT_SOURCES
-        main.cpp
-        Client.hpp
-        Context.hpp
-        EventHandler.hpp
-        Client.cpp
+        src/main.cpp
+        src/Client.hpp
+        src/Context.hpp
+        src/EventHandler.hpp
+        src/Client.cpp
         ../common/Socket.cpp
-        CommandHandler.cpp
-        CommandHandler.hpp
+        src/CommandParser.cpp
+        src/CommandParser.hpp
+        src/CommandDispatcher.hpp
+        src/CommandDispatcher.cpp
 )
 
 add_executable(myteams_cli ${CLIENT_SOURCES})
