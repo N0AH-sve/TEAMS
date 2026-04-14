@@ -1,3 +1,10 @@
+/*
+** EPITECH PROJECT, 2026
+** MyTeams
+** File description:
+** Context
+*/
+
 #pragma once
 
 #include <string>

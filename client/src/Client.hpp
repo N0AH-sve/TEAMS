@@ -31,6 +31,9 @@ class Client {
     std::string _userUuid;
     Context _context;
     std::string _input;
+    std::vector<uint8_t> _writeBuffer;
+    std::map<std::string, std::function<void()>> _factory;
+    CommandDispatcher _dispatcher;
 
 
     void _onSocketReadable();
@@ -38,8 +41,7 @@ class Client {
     void _onSocketWritable();
 
     void _send(const mtp_header_t &header, const void *payload);
-    std::map<std::string, std::function<void()>> _factory;
-    CommandDispatcher _dispatcher;
+
 
 };
 

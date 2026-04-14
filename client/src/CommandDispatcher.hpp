@@ -5,6 +5,8 @@
 ** CommandDispatcher
 */
 
+#pragma once
+
 #include "CommandParser.hpp"
 
 namespace client {
@@ -17,9 +19,10 @@ class CommandDispatcher {
     void setUserUuid(const std::string& uuid) { _userUuid = uuid; }
 
   private:
-    static bool _validateArgs(const CommandArgs& args, std::size_t expectedCount,
-                       const std::vector<std::size_t>& maxLengths,
-                       const std::string& usage);
+    static bool _validateArgs(const CommandArgs& args,
+                              std::size_t expectedCount,
+                              const std::vector<std::size_t>& maxLengths,
+                              const std::string& usage);
 
     bool _hasTeam(const Context& ctx) const;
     bool _hasChannel(const Context& ctx) const;

@@ -16,6 +16,7 @@
 #include <iostream>
 
 #include "CommandParser.hpp"
+#include "EventHandler.hpp"
 
 namespace client {
 
@@ -75,7 +76,20 @@ void Client::run() {
     }
 }
 
-void Client::_onSocketReadable() {}
+void Client::_onSocketReadable() {
+    mtp_header_t header;
+    ssize_t bytesRead = recv(_socketFd, &header, sizeof(header), 0);
+    if (bytesRead <= 0) {
+        return;
+    }
+    const uint32_t payloadSize = ntohl(header.payload_length);
+    std::vector<uint8_t> payload(payloadSize);
+    if (payloadSize > 0) {
+        recv(_socketFd, payload.data(), payloadSize, 0);
+    }
+    EventReceiver handler;
+    handler.handle(header, payload.data());
+}
 
 void Client::_onSocketWritable() {}
 
