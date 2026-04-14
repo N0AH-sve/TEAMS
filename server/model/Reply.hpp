@@ -4,6 +4,7 @@
 #include <string>
 
 struct Reply {
+    std::string uuid;
     std::string thread_uuid;
     std::string user_uuid;
     std::string body;
