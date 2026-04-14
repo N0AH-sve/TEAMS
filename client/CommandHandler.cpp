@@ -21,24 +21,28 @@
 
 namespace client {
 
-
 std::optional<std::string> CommandParser::extractQuoted(const std::string& line,
                                                         std::size_t& pos) {
-    while (pos < line.size() && line[pos] == ' ') ++pos;
-    if (pos >= line.size() || line[pos] != '"')
+    while (pos < line.size() && line.at(pos) == ' ') {
+        ++pos;
+    }
+    if (pos >= line.size() || line.at(pos) != '"') {
         return std::nullopt;
+    }
     ++pos;
     std::string result;
-    while (pos < line.size() && line[pos] != '"') {
-        if (line[pos] == '\\' && pos + 1 < line.size() &&
-            line[pos + 1] == '"') {
+    while (pos < line.size() && line.at(pos) != '"') {
+        if (line.at(pos) == '\\' && pos + 1 < line.size() &&
+            line.at(pos + 1) == '"') {
             result += '"';
             pos += 2;
         } else {
-            result += line[pos++];
+            result += line.at(pos++);
         }
     }
-    if (pos >= line.size()) return std::nullopt;
+    if (pos >= line.size()) {
+        return std::nullopt;
+    }
     ++pos;
     return result;
 }
@@ -46,25 +50,29 @@ std::optional<std::string> CommandParser::extractQuoted(const std::string& line,
 ParseResult CommandParser::parse(const std::string& line) {
     ParseResult res;
 
-    if (line.empty() || line[0] != '/') {
+    if (line.empty() || line.at(0) != '/') {
         res.error = "error : no find character '/' at the beginning !!!!";
         return res;
     }
-    std::size_t spacePos = line.find(' ');
+    std::size_t const spacePos = line.find(' ');
     res.command =
         (spacePos == std::string::npos) ? line : line.substr(0, spacePos);
     static const std::vector<std::string> noArgCmds = {
         "/help", "/logout", "/users", "/list", "/info", "/create"};
     std::size_t pos = (spacePos == std::string::npos) ? line.size() : spacePos;
-    while (pos < line.size() && line[pos] == ' ') ++pos;
+    while (pos < line.size() && line.at(pos) == ' ') {
+        ++pos;
+    }
     while (pos < line.size()) {
-        while (pos < line.size() && line[pos] == ' ') ++pos;
-        if (pos >= line.size()) break;
-
+        while (pos < line.size() && line.at(pos) == ' ') {
+            ++pos;
+        }
+        if (pos >= line.size()) {
+            break;
+        }
         auto arg = extractQuoted(line, pos);
         if (!arg.has_value()) {
-            res.error =
-                "need quotes around the arg(s)";
+            res.error = "need quotes around the arg(s)";
             return res;
         }
         res.args.push_back(std::move(*arg));
@@ -119,26 +127,23 @@ CommandDispatcher::CommandDispatcher() {
 }
 
 bool CommandDispatcher::_validateArgs(
-    const CommandArgs& args, std::size_t expectedCount,
+    const CommandArgs& args, const std::size_t expectedCount,
     const std::vector<std::size_t>& maxLengths,
     const std::string& usage) const {
     if (args.size() != expectedCount) {
-        std::cout << "[ERROR] no right arg number. Usage : " << usage
-                  << "\n";
+        std::cout << "[ERROR] no right arg number. Usage : " << usage << "\n";
         return false;
     }
     for (std::size_t i = 0; i < args.size(); ++i) {
-        std::size_t maxLen = (i < maxLengths.size()) ? maxLengths[i] : 0;
-        if (maxLen > 0 && args[i].size() > maxLen) {
-            std::cout << "[ERROR] the arg " << (i + 1)
-                      << " is too big (" << maxLen
-                      << ").\n";
+        std::size_t const maxLen = (i < maxLengths.size()) ? maxLengths.at(i) : 0;
+        if (maxLen > 0 && args.at(i).size() > maxLen) {
+            std::cout << "[ERROR] the arg " << (i + 1) << " is too big ("
+                      << maxLen << ").\n";
             return false;
         }
     }
     return true;
 }
-
 
 bool CommandDispatcher::_hasTeam(const Context& ctx) const {
     return ctx.team_uuid != INITIAL_STATE && !ctx.team_uuid.empty();
@@ -164,7 +169,8 @@ bool CommandDispatcher::dispatch(const ParseResult& parsed, Context& ctx) {
     return true;
 }
 
-void CommandDispatcher::_help(const CommandArgs& /*unused*/, Context& /*unused*/) {
+void CommandDispatcher::_help(const CommandArgs& /*unused*/,
+                              Context& /*unused*/) {
     std::cout
         << "COMMANDS :\n"
         << "  /help\n"
@@ -186,7 +192,7 @@ void CommandDispatcher::_help(const CommandArgs& /*unused*/, Context& /*unused*/
 void CommandDispatcher::_login(const CommandArgs& args, Context& /*unused*/) {
     if (!_validateArgs(args, 1, {MAX_NAME_LENGTH}, "/login [\"user_name\"]"))
         return;
-    //std::cout << "[TODO] Envoyer LOGIN pour user : " << args[0] << "\n";
+    // std::cout << "[TODO] Envoyer LOGIN pour user : " << args[0] << "\n";
 }
 
 void CommandDispatcher::_logout(const CommandArgs& args, Context& /*unused*/) {
@@ -209,22 +215,25 @@ void CommandDispatcher::_send(const CommandArgs& args, Context& /*unused*/) {
                        "/send [\"user_uuid\"] [\"message_body\"]"))
         return;
     // std::cout << "[TODO] Envoyer SEND to=" << args[0] << " msg=" << args[1]
-              << "\n";
+    << "\n";
 }
 
-void CommandDispatcher::_messages(const CommandArgs& args, Context& /*unused*/) {
+void CommandDispatcher::_messages(const CommandArgs& args,
+                                  Context& /*unused*/) {
     if (!_validateArgs(args, 1, {UUID_LENGTH}, "/messages [\"user_uuid\"]"))
         return;
     // std::cout << "[TODO] Envoyer MESSAGES for=" << args[0] << "\n";
 }
 
-void CommandDispatcher::_subscribe(const CommandArgs& args, Context& /*unused*/) {
+void CommandDispatcher::_subscribe(const CommandArgs& args,
+                                   Context& /*unused*/) {
     if (!_validateArgs(args, 1, {UUID_LENGTH}, "/subscribe [\"team_uuid\"]"))
         return;
     // std::cout << "[TODO] Envoyer SUBSCRIBE team=" << args[0] << "\n";
 }
 
-void CommandDispatcher::_subscribed(const CommandArgs& args, Context& /*unused*/) {
+void CommandDispatcher::_subscribed(const CommandArgs& args,
+                                    Context& /*unused*/) {
     if (args.size() > 1) {
         std::cout << "[ERROR] Usage : /subscribed ?[\"team_uuid\"]\n";
         return;
@@ -235,18 +244,18 @@ void CommandDispatcher::_subscribed(const CommandArgs& args, Context& /*unused*/
     }
     if (args.empty())
         // std::cout << "[TODO] Envoyer SUBSCRIBED (toutes les équipes)\n";
-    else
-        // std::cout << "[TODO] Envoyer SUBSCRIBED team=" << args[0] << "\n";
+        else
+    // std::cout << "[TODO] Envoyer SUBSCRIBED team=" << args[0] << "\n";
 }
 
-void CommandDispatcher::_unsubscribe(const CommandArgs& args, Context& /*unused*/) {
+void CommandDispatcher::_unsubscribe(const CommandArgs& args,
+                                     Context& /*unused*/) {
     if (!_validateArgs(args, 1, {UUID_LENGTH}, "/unsubscribe [\"team_uuid\"]"))
         return;
-   // std::cout << "[TODO] Envoyer UNSUBSCRIBE team=" << args[0] << "\n";
+    // std::cout << "[TODO] Envoyer UNSUBSCRIBE team=" << args[0] << "\n";
 }
 
 void CommandDispatcher::_use(const CommandArgs& args, Context& ctx) {
-
     if (args.size() > 3) {
         std::cout << "[ERROR] Usage : /use ?[\"team_uuid\"] "
                      "?[\"channel_uuid\"] ?[\"thread_uuid\"]\n";
@@ -271,7 +280,6 @@ void CommandDispatcher::_use(const CommandArgs& args, Context& ctx) {
 }
 
 void CommandDispatcher::_create(const CommandArgs& args, Context& ctx) {
-
     if (_hasTeam(ctx) && _hasChannel(ctx) && _hasThread(ctx)) {
         if (!_validateArgs(args, 1, {MAX_BODY_LENGTH},
                            "/create [\"comment_body\"]"))
