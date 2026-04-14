@@ -26,8 +26,8 @@ target_include_directories(myteams_tests PRIVATE
 )
 
 target_link_libraries(myteams_tests PRIVATE
-    GTest::GTest
-    GTest::Main
+    gtest
+    gtest_main
     ${CMAKE_SOURCE_DIR}/libs/myteams/libmyteams.so
     uuid
 )
