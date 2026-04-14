@@ -1,0 +1,27 @@
+find_package(GTest REQUIRED)
+
+add_executable(myteams_tests
+    test_login_logout.cpp
+    ${CMAKE_SOURCE_DIR}/common/Socket.cpp
+    ${CMAKE_SOURCE_DIR}/server/commandHandler/CommandHandler.cpp
+    ${CMAKE_SOURCE_DIR}/server/clientHandler/ClientHandler.cpp
+    ${CMAKE_SOURCE_DIR}/server/model/DataStore.cpp
+)
+
+target_include_directories(myteams_tests PRIVATE
+    ${CMAKE_SOURCE_DIR}/server/commandHandler
+    ${CMAKE_SOURCE_DIR}/server/clientHandler
+    ${CMAKE_SOURCE_DIR}/server/model
+    ${CMAKE_SOURCE_DIR}/common
+    ${CMAKE_SOURCE_DIR}/libs/myteams
+)
+
+target_link_libraries(myteams_tests PRIVATE
+    GTest::GTest
+    GTest::Main
+    ${CMAKE_SOURCE_DIR}/libs/myteams/libmyteams.so
+    uuid
+)
+
+include(GoogleTest)
+gtest_discover_tests(myteams_tests)
