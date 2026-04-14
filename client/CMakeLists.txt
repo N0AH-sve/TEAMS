@@ -5,6 +5,8 @@ set(CLIENT_SOURCES
         EventHandler.hpp
         Client.cpp
         ../common/Socket.cpp
+        CommandHandler.cpp
+        CommandHandler.hpp
 )
 
 add_executable(myteams_cli ${CLIENT_SOURCES})

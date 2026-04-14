@@ -6,6 +6,7 @@
 namespace client {
 
 inline constexpr std::string_view INITIAL_STATE = "None";
+inline constexpr std::string_view ACTIVE_STATE = "Active";
 
 struct Context {
     std::string team_uuid;

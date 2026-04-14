@@ -12,7 +12,10 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
+#include <cstring>
 #include <iostream>
+
+#include "CommandHandler.hpp"
 
 namespace client {
 
@@ -54,15 +57,17 @@ void Client::run() {
     fds[1].events = POLLIN;
 
     while (true) {
-        int ret = poll(fds, 2, -1);
-        if (ret == -1) break;
-        if (fds[0].revents & POLLIN) {
+        int const ret = poll(fds, 2, -1);
+        if (ret == -1) {
+            break;
+        }
+        if ((fds[0].revents & POLLIN) != 0) {
             _onStdinReadable();
         }
-        if (fds[1].revents & POLLIN) {
+        if ((fds[1].revents & POLLIN) != 0) {
             _onSocketReadable();
         }
-        if (fds[1].revents & (POLLHUP | POLLERR)) {
+        if ((fds[1].revents & (POLLHUP | POLLERR)) != 0) {
             break;
         }
     }
@@ -72,7 +77,55 @@ void Client::_onSocketReadable() {}
 
 void Client::_onSocketWritable() {}
 
-void Client::_onStdinReadable() {}
+bool Client::_check_input() {
+    if (_input[0] != '\"') {
+        return false;
+    }
+    if (_input[_input.size() - 1] == '\"') {
+        return false;
+    }
+    return true;
+}
+
+void Client::ClientContextFactory() {
+    _factory["team_uuid"] = [this]() {
+        _context.team_uuid = ACTIVE_STATE;
+        _context.thread_uuid = INITIAL_STATE;
+        _context.channel_uuid = INITIAL_STATE;
+    };
+    _factory["channel_uuid"] = [this]() {
+        _context.channel_uuid = ACTIVE_STATE;
+        _context.thread_uuid = INITIAL_STATE;
+        _context.team_uuid = INITIAL_STATE;
+    };
+    _factory["thread_uuid"] = [this]() {
+        _context.thread_uuid = ACTIVE_STATE;
+        _context.channel_uuid = INITIAL_STATE;
+        _context.team_uuid = INITIAL_STATE;
+
+     };
+}
+
+void Client::clientContext(const std::string& ctxt) {
+    if (_factory.count(ctxt)) {
+        _factory[ctxt]();
+    }
+}
+
+void Client::_handle_context() {
+    // faire une mapp qui prend la string, et qui en fonction set dans la
+}
+
+void Client::_onStdinReadable() {
+    std::getline(std::cin, _input);
+    if (!_check_input()) return;
+    if (strncmp(_input.c_str() + 1, "/use", 4) == 0) {
+        //
+        //_handle_context(_input.c_str() + 6);
+    }
+    auto result = CommandParser::parse(_input);
+    _dispatcher.dispatch(result, _context);
+}
 
 void Client::_send(const mtp_header_t& header, const void* payload) {}
 
