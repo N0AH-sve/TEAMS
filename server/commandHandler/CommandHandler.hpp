@@ -37,7 +37,8 @@ class CommandHandler {
                               const void* payload);
     void _doLogout(int fd, bool sendResponse);
 
-    void _handleLogin(int fd, const uint8_t* payload);
+    void _handleLogin(int fd, const mtp_header_t& header,
+                      const uint8_t* payload);
     void _handleLogout(int fd);
     void _handleUsers(int fd);
     void _handleUser(int fd, const uint8_t* payload);

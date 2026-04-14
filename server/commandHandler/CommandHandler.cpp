@@ -1,7 +1,8 @@
 #include "CommandHandler.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cstring>
-#include <cstdint>
 #include <uuid/uuid.h>
 
 #include "../clientHandler/ClientHandler.hpp"
@@ -12,6 +13,22 @@ extern "C" {
 #include "logging_server.h"
 }
 
+namespace {
+template <size_t N>
+std::string toStdString(const char (&source)[N]) {
+    return {source, strnlen(source, N - 1)};
+}
+
+template <size_t N>
+void copyToFixedBuffer(char (&destination)[N], const std::string& source) {
+    const auto length = std::min(source.size(), N - 1);
+    if (length > 0) {
+        std::memcpy(destination, source.data(), length);
+    }
+    destination[length] = '\0';
+}
+}  // namespace
+
 CommandHandler::CommandHandler(DataStore& store, ClientHandler& handler)
     : _dataStore(store), _clientHandler(handler) {
     _initHandlers();
@@ -19,8 +36,8 @@ CommandHandler::CommandHandler(DataStore& store, ClientHandler& handler)
 
 void CommandHandler::_initHandlers() {
     _handlers[CommandCode::CMD_LOGIN] =
-        [this](int fd, const mtp_header_t&, const uint8_t* payload) {
-            _handleLogin(fd, payload);
+        [this](int fd, const mtp_header_t& header, const uint8_t* payload) {
+            _handleLogin(fd, header, payload);
         };
     _handlers[CommandCode::CMD_LOGOUT] =
         [this](int fd, const mtp_header_t&, const uint8_t*) {
@@ -191,15 +208,16 @@ void CommandHandler::_doLogout(const int fd, const bool sendResponse) {
     }
 
     evt_user_status_t eventPayload{};
-    std::strncpy(eventPayload.user_uuid, user.uuid.c_str(), UUID_LENGTH - 1);
-    std::strncpy(eventPayload.user_name, user.name.c_str(), MAX_NAME_LENGTH - 1);
+    copyToFixedBuffer(eventPayload.user_uuid, user.uuid);
+    copyToFixedBuffer(eventPayload.user_name, user.name);
     const auto eventHeader =
         _makeHeader(PacketType::PACKET_EVENT, CommandCode::EVT_USER_LOGGED_OUT,
                     StatusCode::STATUS_OK, sizeof(evt_user_status_t));
     _broadcastToLoggedIn(fd, eventHeader, &eventPayload);
 }
 
-void CommandHandler::_handleLogin(const int fd, const uint8_t* payload) {
+void CommandHandler::_handleLogin(const int fd, const mtp_header_t& header,
+                                  const uint8_t* payload) {
     if (_fdToUuid.contains(fd)) {
         const auto response =
             _makeHeader(PacketType::PACKET_RESPONSE, CommandCode::CMD_LOGIN,
@@ -208,23 +226,28 @@ void CommandHandler::_handleLogin(const int fd, const uint8_t* payload) {
         return;
     }
 
-    const auto* const request =
-        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-        reinterpret_cast<const req_login_t*>(payload);
-    const std::string userName(
-        request->user_name,
-        strnlen(request->user_name, MAX_NAME_LENGTH - 1));
+    if (payload == nullptr || header.payload_length != sizeof(req_login_t)) {
+        const auto response =
+            _makeHeader(PacketType::PACKET_RESPONSE, CommandCode::CMD_LOGIN,
+                        StatusCode::STATUS_ERROR_BAD_REQUEST, 0);
+        _clientHandler.get().send(fd, response, nullptr);
+        return;
+    }
+
+    req_login_t request{};
+    std::memcpy(&request, payload, sizeof(request));
+    const std::string userName = toStdString(request.user_name);
 
     auto userOpt = _dataStore.get().findUserByName(userName);
 
     if (!userOpt.has_value()) {
         uuid_t rawUuid;
-        char uuidBuffer[UUID_LENGTH] = {0};
-        uuid_generate(rawUuid);
-        uuid_unparse_lower(rawUuid, uuidBuffer);
+        std::array<char, UUID_LENGTH> uuidBuffer{};
+        uuid_generate(&rawUuid[0]);
+        uuid_unparse_lower(&rawUuid[0], uuidBuffer.data());
 
         User newUser{};
-        newUser.uuid = uuidBuffer;
+        newUser.uuid = uuidBuffer.data();
         newUser.name = userName;
         newUser.is_connected = false;
         _dataStore.get().addUser(newUser);
@@ -246,8 +269,8 @@ void CommandHandler::_handleLogin(const int fd, const uint8_t* payload) {
     server_event_user_logged_in(user.uuid.c_str());
 
     resp_login_t loginResponse{};
-    std::strncpy(loginResponse.user_uuid, user.uuid.c_str(), UUID_LENGTH - 1);
-    std::strncpy(loginResponse.user_name, user.name.c_str(), MAX_NAME_LENGTH - 1);
+    copyToFixedBuffer(loginResponse.user_uuid, user.uuid);
+    copyToFixedBuffer(loginResponse.user_name, user.name);
 
     const auto response =
         _makeHeader(PacketType::PACKET_RESPONSE, CommandCode::CMD_LOGIN,
@@ -255,8 +278,8 @@ void CommandHandler::_handleLogin(const int fd, const uint8_t* payload) {
     _clientHandler.get().send(fd, response, &loginResponse);
 
     evt_user_status_t eventPayload{};
-    std::strncpy(eventPayload.user_uuid, user.uuid.c_str(), UUID_LENGTH - 1);
-    std::strncpy(eventPayload.user_name, user.name.c_str(), MAX_NAME_LENGTH - 1);
+    copyToFixedBuffer(eventPayload.user_uuid, user.uuid);
+    copyToFixedBuffer(eventPayload.user_name, user.name);
     const auto eventHeader =
         _makeHeader(PacketType::PACKET_EVENT, CommandCode::EVT_USER_LOGGED_IN,
                     StatusCode::STATUS_OK, sizeof(evt_user_status_t));
@@ -266,115 +289,96 @@ void CommandHandler::_handleLogin(const int fd, const uint8_t* payload) {
 void CommandHandler::_handleLogout(const int fd) { _doLogout(fd, true); }
 
 void CommandHandler::_handleUsers(const int fd) {
-    (void)this;
     (void)fd;
 }
 
 void CommandHandler::_handleUser(const int fd, const uint8_t* payload) {
-    (void)this;
     (void)fd;
     (void)payload;
 }
 
 void CommandHandler::_handleSend(const int fd, const uint8_t* payload) {
-    (void)this;
     (void)fd;
     (void)payload;
 }
 
 void CommandHandler::_handleMessages(const int fd, const uint8_t* payload) {
-    (void)this;
     (void)fd;
     (void)payload;
 }
 
 void CommandHandler::_handleSubscribe(const int fd, const uint8_t* payload) {
-    (void)this;
     (void)fd;
     (void)payload;
 }
 
 void CommandHandler::_handleSubscribed(const int fd, const mtp_header_t& header,
                                        const uint8_t* payload) {
-    (void)this;
     (void)fd;
     (void)header;
     (void)payload;
 }
 
 void CommandHandler::_handleUnsubscribe(const int fd, const uint8_t* payload) {
-    (void)this;
     (void)fd;
     (void)payload;
 }
 
 void CommandHandler::_handleCreateTeam(const int fd, const uint8_t* payload) {
-    (void)this;
     (void)fd;
     (void)payload;
 }
 
 void CommandHandler::_handleCreateChannel(const int fd,
                                           const uint8_t* payload) {
-    (void)this;
     (void)fd;
     (void)payload;
 }
 
 void CommandHandler::_handleCreateThread(const int fd, const uint8_t* payload) {
-    (void)this;
     (void)fd;
     (void)payload;
 }
 
 void CommandHandler::_handleCreateReply(const int fd, const uint8_t* payload) {
-    (void)this;
     (void)fd;
     (void)payload;
 }
 
 void CommandHandler::_handleListTeams(const int fd) {
-    (void)this;
     (void)fd;
 }
 
 void CommandHandler::_handleListChannels(const int fd, const uint8_t* payload) {
-    (void)this;
     (void)fd;
     (void)payload;
 }
 
 void CommandHandler::_handleListThreads(const int fd, const uint8_t* payload) {
-    (void)this;
     (void)fd;
     (void)payload;
 }
 
 void CommandHandler::_handleListReplies(const int fd, const uint8_t* payload) {
-    (void)this;
     (void)fd;
     (void)payload;
 }
 
 void CommandHandler::_handleInfoUser(const int fd) {
-    (void)this;
     (void)fd;
 }
 
 void CommandHandler::_handleInfoTeam(const int fd, const uint8_t* payload) {
-    (void)this;
     (void)fd;
     (void)payload;
 }
 
 void CommandHandler::_handleInfoChannel(const int fd, const uint8_t* payload) {
-    (void)this;
     (void)fd;
     (void)payload;
 }
 
 void CommandHandler::_handleInfoThread(const int fd, const uint8_t* payload) {
-    (void)this;
     (void)fd;
     (void)payload;
 }
