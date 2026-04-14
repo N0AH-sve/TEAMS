@@ -2,5 +2,6 @@
 /.idea/
 /build/
 /.cache
+/.myteams/
 myteams_cli
 myteams_server

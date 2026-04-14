@@ -1,8 +1,7 @@
 #pragma once
 
 #include <string>
-
-#include "Team.hpp"
+#include <vector>
 
 struct User {
     std::string uuid;
