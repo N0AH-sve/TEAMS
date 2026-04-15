@@ -8,7 +8,6 @@
 #pragma once
 
 #include <functional>
-#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -20,9 +19,9 @@ namespace client {
 
 struct ParseResult {
     bool ok = false;
-    std::string error = {};
-    std::string command = {};
-    std::vector<std::string> args = {};
+    std::string error;
+    std::string command;
+    std::vector<std::string> args;
 };
 
 class CommandParser {
@@ -37,6 +36,5 @@ class CommandParser {
 using CommandArgs = std::vector<std::string>;
 using SendFct = std::function<void(const mtp_header_t&, const void*)>;
 using CommandHandler = std::function<void(const CommandArgs&, Context&)>;
-
 
 }  // namespace client

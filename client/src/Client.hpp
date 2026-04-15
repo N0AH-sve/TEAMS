@@ -41,9 +41,9 @@ class Client {
     void _onSocketWritable();
 
 
-    void _send(const mtp_header_t& header, const void* payload);
+    void _send(const mtp_header_t& header, const void* payload) const;
 
-    bool _writeAll(const void* data, std::size_t len);
+    bool _writeAll(const void* data, std::size_t len) const;
 
 
 

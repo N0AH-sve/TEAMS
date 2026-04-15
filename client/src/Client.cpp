@@ -140,7 +140,7 @@ void Client::_onSocketReadable() {
     handler.handle(hostHeader, payloadLen > 0 ? payload.data() : nullptr);
 }
 
-bool Client::_writeAll(const void* data, std::size_t len) {
+bool Client::_writeAll(const void* data, std::size_t len) const {
     const auto* ptr = static_cast<const uint8_t*>(data);
     std::size_t remaining = len;
 
@@ -163,7 +163,7 @@ bool Client::_writeAll(const void* data, std::size_t len) {
     return true;
 }
 
-void Client::_send(const mtp_header_t& header, const void* payload) {
+void Client::_send(const mtp_header_t& header, const void* payload) const {
     if (_socketFd == -1) {
         return;
     }

@@ -24,26 +24,26 @@ class CommandDispatcher {
                               const std::vector<std::size_t>& maxLengths,
                               const std::string& usage);
 
-    bool _hasTeam(const Context& ctx) const;
-    bool _hasChannel(const Context& ctx) const;
-    bool _hasThread(const Context& ctx) const;
+    static bool _hasTeam(const Context& ctx);
+    static bool _hasChannel(const Context& ctx);
+    static bool _hasThread(const Context& ctx);
 
-    mtp_header_t _makeHeader(CommandCode cmd, uint32_t payloadLen) const;
+    static mtp_header_t _makeHeader(CommandCode cmd, uint32_t payloadLen);
 
-    void _help(const CommandArgs&, Context&);
-    void _login(const CommandArgs&, Context&);
-    void _logout(const CommandArgs&, Context&);
-    void _users(const CommandArgs&, Context&);
-    void _user(const CommandArgs&, Context&);
-    void _send(const CommandArgs&, Context&);
-    void _messages(const CommandArgs&, Context&);
-    void _subscribe(const CommandArgs&, Context&);
-    void _subscribed(const CommandArgs&, Context&);
-    void _unsubscribe(const CommandArgs&, Context&);
-    void _use(const CommandArgs&, Context&);
-    void _create(const CommandArgs&, Context&);
-    void _list(const CommandArgs&, Context&);
-    void _info(const CommandArgs&, Context&);
+    static void _help(const CommandArgs&, Context&);
+    void _login(const CommandArgs&, Context&) const;
+    void _logout(const CommandArgs&, Context&) const;
+    void _users(const CommandArgs&, Context&) const;
+    void _user(const CommandArgs&, Context&) const;
+    void _send(const CommandArgs&, Context&) const;
+    void _messages(const CommandArgs&, Context&) const;
+    void _subscribe(const CommandArgs&, Context&) const;
+    void _subscribed(const CommandArgs&, Context&) const;
+    void _unsubscribe(const CommandArgs&, Context&) const;
+    static void _use(const CommandArgs&, Context&);
+    void _create(const CommandArgs&, Context&) const;
+    void _list(const CommandArgs&, Context&) const;
+    void _info(const CommandArgs&, Context&) const;
 
     std::map<std::string, CommandHandler> _handlers;
     SendFct _sendFn;

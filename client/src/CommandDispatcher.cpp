@@ -5,7 +5,6 @@
 ** CommandDispatcher
 */
 
-
 #include "CommandDispatcher.hpp"
 
 #include <cstring>
@@ -61,8 +60,7 @@ CommandDispatcher::CommandDispatcher(SendFct sendFn)
 
 bool CommandDispatcher::_validateArgs(
     const CommandArgs& args, const std::size_t expectedCount,
-    const std::vector<std::size_t>& maxLengths,
-    const std::string& usage) {
+    const std::vector<std::size_t>& maxLengths, const std::string& usage) {
     if (args.size() != expectedCount) {
         std::cout << "[ERROR] no right arg number. Usage : " << usage << "\n";
         return false;
@@ -79,18 +77,18 @@ bool CommandDispatcher::_validateArgs(
     return true;
 }
 
-bool CommandDispatcher::_hasTeam(const Context& ctx) const {
+bool CommandDispatcher::_hasTeam(const Context& ctx) {
     return ctx.team_uuid != INITIAL_STATE && !ctx.team_uuid.empty();
 }
-bool CommandDispatcher::_hasChannel(const Context& ctx) const {
+bool CommandDispatcher::_hasChannel(const Context& ctx) {
     return ctx.channel_uuid != INITIAL_STATE && !ctx.channel_uuid.empty();
 }
-bool CommandDispatcher::_hasThread(const Context& ctx) const {
+bool CommandDispatcher::_hasThread(const Context& ctx) {
     return ctx.thread_uuid != INITIAL_STATE && !ctx.thread_uuid.empty();
 }
 
 mtp_header_t CommandDispatcher::_makeHeader(CommandCode cmd,
-                                            uint32_t payloadLen) const {
+                                            uint32_t payloadLen) {
     mtp_header_t h{};
     h.signature = MTP_SIGNATURE;
     h.packet_type = static_cast<uint8_t>(PacketType::PACKET_REQUEST);
@@ -135,72 +133,87 @@ void CommandDispatcher::_help(const CommandArgs& /*unused*/,
         << "  /info\n";
 }
 
-void CommandDispatcher::_login(const CommandArgs& args, Context& /*unused*/) {
-    if (!_validateArgs(args, 1, {MAX_NAME_LENGTH}, "/login [\"user_name\"]"))
+void CommandDispatcher::_login(const CommandArgs& args,
+                               Context& /*unused*/) const {
+    if (!_validateArgs(args, 1, {MAX_NAME_LENGTH}, "/login [\"user_name\"]")) {
         return;
+    }
     req_login_t payload{};
     std::strncpy(payload.user_name, args.at(0).c_str(), MAX_NAME_LENGTH - 1);
-    auto h = _makeHeader(CommandCode::CMD_LOGIN, sizeof(payload));
+    auto const h = _makeHeader(CommandCode::CMD_LOGIN, sizeof(payload));
     _sendFn(h, &payload);
 }
 
-void CommandDispatcher::_logout(const CommandArgs& args, Context& /*unused*/) {
-    if (!_validateArgs(args, 0, {}, "/logout")) return;
+void CommandDispatcher::_logout(const CommandArgs& args,
+                                Context& /*unused*/) const {
+    if (!_validateArgs(args, 0, {}, "/logout")) {
+        return;
+    }
 
-    auto h = _makeHeader(CommandCode::CMD_LOGOUT, 0);
+    auto const h = _makeHeader(CommandCode::CMD_LOGOUT, 0);
     _sendFn(h, nullptr);
 }
 
-void CommandDispatcher::_users(const CommandArgs& args, Context& /*unused*/) {
-    if (!_validateArgs(args, 0, {}, "/users")) return;
+void CommandDispatcher::_users(const CommandArgs& args,
+                               Context& /*unused*/) const {
+    if (!_validateArgs(args, 0, {}, "/users")) {
+        return;
+    }
 
-    auto h = _makeHeader(CommandCode::CMD_USERS, 0);
+    auto const h = _makeHeader(CommandCode::CMD_USERS, 0);
     _sendFn(h, nullptr);
 }
 
-void CommandDispatcher::_user(const CommandArgs& args, Context& /*unused*/) {
-    if (!_validateArgs(args, 1, {UUID_LENGTH}, "/user [\"user_uuid\"]")) return;
+void CommandDispatcher::_user(const CommandArgs& args,
+                              Context& /*unused*/) const {
+    if (!_validateArgs(args, 1, {UUID_LENGTH}, "/user [\"user_uuid\"]")) {
+        return;
+    }
 
     req_user_t payload{};
     std::strncpy(payload.user_uuid, args.at(0).c_str(), UUID_LENGTH);
 
-    auto h = _makeHeader(CommandCode::CMD_USER, sizeof(payload));
+    auto const h = _makeHeader(CommandCode::CMD_USER, sizeof(payload));
     _sendFn(h, &payload);
 }
 
-void CommandDispatcher::_send(const CommandArgs& args, Context& /*unused*/) {
+void CommandDispatcher::_send(const CommandArgs& args,
+                              Context& /*unused*/) const {
     if (!_validateArgs(args, 2, {UUID_LENGTH, MAX_BODY_LENGTH},
-                       "/send [\"user_uuid\"] [\"message_body\"]"))
+                       "/send [\"user_uuid\"] [\"message_body\"]")) {
         return;
+    }
     req_send_t payload{};
     std::strncpy(payload.receiver_uuid, args.at(0).c_str(), UUID_LENGTH);
     std::strncpy(payload.body, args.at(1).c_str(), MAX_BODY_LENGTH - 1);
-    auto h = _makeHeader(CommandCode::CMD_SEND, sizeof(payload));
+    auto const h = _makeHeader(CommandCode::CMD_SEND, sizeof(payload));
     _sendFn(h, &payload);
 }
 
 void CommandDispatcher::_messages(const CommandArgs& args,
-                                  Context& /*unused*/) {
-    if (!_validateArgs(args, 1, {UUID_LENGTH}, "/messages [\"user_uuid\"]"))
+                                  Context& /*unused*/) const {
+    if (!_validateArgs(args, 1, {UUID_LENGTH}, "/messages [\"user_uuid\"]")) {
         return;
+    }
     req_messages_t payload{};
     std::strncpy(payload.user_uuid, args.at(0).c_str(), UUID_LENGTH);
-    auto h = _makeHeader(CommandCode::CMD_MESSAGES, sizeof(payload));
+    auto const h = _makeHeader(CommandCode::CMD_MESSAGES, sizeof(payload));
     _sendFn(h, &payload);
 }
 
 void CommandDispatcher::_subscribe(const CommandArgs& args,
-                                   Context& /*unused*/) {
-    if (!_validateArgs(args, 1, {UUID_LENGTH}, "/subscribe [\"team_uuid\"]"))
+                                   Context& /*unused*/) const {
+    if (!_validateArgs(args, 1, {UUID_LENGTH}, "/subscribe [\"team_uuid\"]")) {
         return;
+    }
     req_subscribe_t payload{};
     std::strncpy(payload.team_uuid, args.at(0).c_str(), UUID_LENGTH);
-    auto h = _makeHeader(CommandCode::CMD_SUBSCRIBE, sizeof(payload));
+    auto const h = _makeHeader(CommandCode::CMD_SUBSCRIBE, sizeof(payload));
     _sendFn(h, &payload);
 }
 
 void CommandDispatcher::_subscribed(const CommandArgs& args,
-                                    Context& /*unused*/) {
+                                    Context& /*unused*/) const {
     if (args.size() > 1) {
         std::cout << "[ERROR] Usage : /subscribed ?[\"team_uuid\"]\n";
         return;
@@ -210,23 +223,24 @@ void CommandDispatcher::_subscribed(const CommandArgs& args,
         return;
     }
     if (args.empty()) {
-        auto h = _makeHeader(CommandCode::CMD_SUBSCRIBED, 0);
+        auto const h = _makeHeader(CommandCode::CMD_SUBSCRIBED, 0);
         _sendFn(h, nullptr);
     } else {
         req_subscribed_t payload{};
         std::strncpy(payload.team_uuid, args.at(0).c_str(), UUID_LENGTH);
-        auto h = _makeHeader(CommandCode::CMD_SUBSCRIBED, sizeof(payload));
+        auto const h =
+            _makeHeader(CommandCode::CMD_SUBSCRIBED, sizeof(payload));
         _sendFn(h, &payload);
     }
 }
 
 void CommandDispatcher::_unsubscribe(const CommandArgs& args,
-                                     Context& /*unused*/) {
+                                     Context& /*unused*/) const {
     if (!_validateArgs(args, 1, {UUID_LENGTH}, "/unsubscribe [\"team_uuid\"]"))
         return;
     req_subscribe_t payload{};
     std::strncpy(payload.team_uuid, args.at(0).c_str(), UUID_LENGTH);
-    auto h = _makeHeader(CommandCode::CMD_UNSUBSCRIBE, sizeof(payload));
+    auto const h = _makeHeader(CommandCode::CMD_UNSUBSCRIBE, sizeof(payload));
     _sendFn(h, &payload);
 }
 
@@ -246,16 +260,23 @@ void CommandDispatcher::_use(const CommandArgs& args, Context& ctx) {
     ctx.team_uuid = std::string(INITIAL_STATE);
     ctx.channel_uuid = std::string(INITIAL_STATE);
     ctx.thread_uuid = std::string(INITIAL_STATE);
-    if (args.size() >= 1) ctx.team_uuid = args.at(0);
-    if (args.size() >= 2) ctx.channel_uuid = args.at(1);
-    if (args.size() >= 3) ctx.thread_uuid = args.at(2);
+    if (args.size() >= 1) {
+        ctx.team_uuid = args.at(0);
+    }
+    if (args.size() >= 2) {
+        ctx.channel_uuid = args.at(1);
+    }
+    if (args.size() >= 3) {
+        ctx.thread_uuid = args.at(2);
+    }
 }
 
-void CommandDispatcher::_create(const CommandArgs& args, Context& ctx) {
+void CommandDispatcher::_create(const CommandArgs& args, Context& ctx) const {
     if (_hasTeam(ctx) && _hasChannel(ctx) && _hasThread(ctx)) {
         if (!_validateArgs(args, 1, {MAX_BODY_LENGTH},
-                           "/create [\"comment_body\"]"))
+                           "/create [\"comment_body\"]")) {
             return;
+        }
         req_create_reply_t payload{};
         std::strncpy(payload.team_uuid, ctx.team_uuid.c_str(), UUID_LENGTH);
         std::strncpy(payload.channel_uuid, ctx.channel_uuid.c_str(),
@@ -263,12 +284,14 @@ void CommandDispatcher::_create(const CommandArgs& args, Context& ctx) {
         std::strncpy(payload.thread_uuid, ctx.thread_uuid.c_str(), UUID_LENGTH);
         std::strncpy(payload.body, args.at(0).c_str(), MAX_BODY_LENGTH - 1);
 
-        auto h = _makeHeader(CommandCode::CMD_CREATE_REPLY, sizeof(payload));
+        auto const h =
+            _makeHeader(CommandCode::CMD_CREATE_REPLY, sizeof(payload));
         _sendFn(h, &payload);
     } else if (_hasTeam(ctx) && _hasChannel(ctx)) {
         if (!_validateArgs(args, 2, {MAX_NAME_LENGTH, MAX_BODY_LENGTH},
-                           "/create [\"thread_title\"] [\"thread_message\"]"))
+                           "/create [\"thread_title\"] [\"thread_message\"]")) {
             return;
+        }
         req_create_thread_t payload{};
         std::strncpy(payload.team_uuid, ctx.team_uuid.c_str(), UUID_LENGTH);
         std::strncpy(payload.channel_uuid, ctx.channel_uuid.c_str(),
@@ -276,35 +299,42 @@ void CommandDispatcher::_create(const CommandArgs& args, Context& ctx) {
         std::strncpy(payload.title, args.at(0).c_str(), MAX_NAME_LENGTH - 1);
         std::strncpy(payload.body, args.at(1).c_str(), MAX_BODY_LENGTH - 1);
 
-        auto h = _makeHeader(CommandCode::CMD_CREATE_THREAD, sizeof(payload));
+        auto const h =
+            _makeHeader(CommandCode::CMD_CREATE_THREAD, sizeof(payload));
         _sendFn(h, &payload);
     } else if (_hasTeam(ctx)) {
         if (!_validateArgs(
                 args, 2, {MAX_NAME_LENGTH, MAX_DESCRIPTION_LENGTH},
-                "/create [\"channel_name\"] [\"channel_description\"]"))
+                "/create [\"channel_name\"] [\"channel_description\"]")) {
             return;
+        }
         req_create_channel_t payload{};
         std::strncpy(payload.team_uuid, ctx.team_uuid.c_str(), UUID_LENGTH);
         std::strncpy(payload.name, args.at(0).c_str(), MAX_NAME_LENGTH - 1);
         std::strncpy(payload.description, args.at(1).c_str(),
                      MAX_DESCRIPTION_LENGTH - 1);
-        auto h = _makeHeader(CommandCode::CMD_CREATE_CHANNEL, sizeof(payload));
+        auto const h =
+            _makeHeader(CommandCode::CMD_CREATE_CHANNEL, sizeof(payload));
         _sendFn(h, &payload);
     } else {
         if (!_validateArgs(args, 2, {MAX_NAME_LENGTH, MAX_DESCRIPTION_LENGTH},
-                           "/create [\"team_name\"] [\"team_description\"]"))
+                           "/create [\"team_name\"] [\"team_description\"]")) {
             return;
+        }
         req_create_team_t payload{};
         std::strncpy(payload.name, args.at(0).c_str(), MAX_NAME_LENGTH - 1);
         std::strncpy(payload.description, args.at(1).c_str(),
                      MAX_DESCRIPTION_LENGTH - 1);
-        auto h = _makeHeader(CommandCode::CMD_CREATE_TEAM, sizeof(payload));
+        auto const h =
+            _makeHeader(CommandCode::CMD_CREATE_TEAM, sizeof(payload));
         _sendFn(h, &payload);
     }
 }
 
-void CommandDispatcher::_list(const CommandArgs& args, Context& ctx) {
-    if (!_validateArgs(args, 0, {}, "/list")) return;
+void CommandDispatcher::_list(const CommandArgs& args, Context& ctx) const {
+    if (!_validateArgs(args, 0, {}, "/list")) {
+        return;
+    }
 
     if (_hasTeam(ctx) && _hasChannel(ctx) && _hasThread(ctx)) {
         req_list_replies_t payload{};
@@ -312,7 +342,8 @@ void CommandDispatcher::_list(const CommandArgs& args, Context& ctx) {
         std::strncpy(payload.channel_uuid, ctx.channel_uuid.c_str(),
                      UUID_LENGTH);
         std::strncpy(payload.thread_uuid, ctx.thread_uuid.c_str(), UUID_LENGTH);
-        auto h = _makeHeader(CommandCode::CMD_LIST_REPLIES, sizeof(payload));
+        auto const h =
+            _makeHeader(CommandCode::CMD_LIST_REPLIES, sizeof(payload));
         _sendFn(h, &payload);
 
     } else if (_hasTeam(ctx) && _hasChannel(ctx)) {
@@ -320,48 +351,53 @@ void CommandDispatcher::_list(const CommandArgs& args, Context& ctx) {
         std::strncpy(payload.team_uuid, ctx.team_uuid.c_str(), UUID_LENGTH);
         std::strncpy(payload.channel_uuid, ctx.channel_uuid.c_str(),
                      UUID_LENGTH);
-        auto h = _makeHeader(CommandCode::CMD_LIST_THREADS, sizeof(payload));
+        auto const h =
+            _makeHeader(CommandCode::CMD_LIST_THREADS, sizeof(payload));
         _sendFn(h, &payload);
     } else if (_hasTeam(ctx)) {
         req_list_channels_t payload{};
         std::strncpy(payload.team_uuid, ctx.team_uuid.c_str(), UUID_LENGTH);
-        auto h = _makeHeader(CommandCode::CMD_LIST_CHANNELS, sizeof(payload));
+        auto const h =
+            _makeHeader(CommandCode::CMD_LIST_CHANNELS, sizeof(payload));
         _sendFn(h, &payload);
 
     } else {
-        auto h = _makeHeader(CommandCode::CMD_LIST_TEAMS, 0);
+        auto const h = _makeHeader(CommandCode::CMD_LIST_TEAMS, 0);
         _sendFn(h, nullptr);
     }
 }
 
-void CommandDispatcher::_info(const CommandArgs& args, Context& ctx) {
-    if (!_validateArgs(args, 0, {}, "/info")) return;
+void CommandDispatcher::_info(const CommandArgs& args, Context& ctx) const {
+    if (!_validateArgs(args, 0, {}, "/info")) {
+        return;
+    }
     if (_hasTeam(ctx) && _hasChannel(ctx) && _hasThread(ctx)) {
         req_info_thread_t payload{};
         std::strncpy(payload.team_uuid, ctx.team_uuid.c_str(), UUID_LENGTH);
         std::strncpy(payload.channel_uuid, ctx.channel_uuid.c_str(),
                      UUID_LENGTH);
         std::strncpy(payload.thread_uuid, ctx.thread_uuid.c_str(), UUID_LENGTH);
-        auto h = _makeHeader(CommandCode::CMD_INFO_THREAD, sizeof(payload));
+        auto const h =
+            _makeHeader(CommandCode::CMD_INFO_THREAD, sizeof(payload));
         _sendFn(h, &payload);
     } else if (_hasTeam(ctx) && _hasChannel(ctx)) {
         req_info_channel_t payload{};
         std::strncpy(payload.team_uuid, ctx.team_uuid.c_str(), UUID_LENGTH);
         std::strncpy(payload.channel_uuid, ctx.channel_uuid.c_str(),
                      UUID_LENGTH);
-        auto h = _makeHeader(CommandCode::CMD_INFO_CHANNEL, sizeof(payload));
+        auto const h =
+            _makeHeader(CommandCode::CMD_INFO_CHANNEL, sizeof(payload));
         _sendFn(h, &payload);
     } else if (_hasTeam(ctx)) {
         req_info_team_t payload{};
         std::strncpy(payload.team_uuid, ctx.team_uuid.c_str(), UUID_LENGTH);
-        auto h = _makeHeader(CommandCode::CMD_INFO_TEAM, sizeof(payload));
+        auto const h = _makeHeader(CommandCode::CMD_INFO_TEAM, sizeof(payload));
         _sendFn(h, &payload);
 
     } else {
-        auto h = _makeHeader(CommandCode::CMD_INFO_USER, 0);
+        auto const h = _makeHeader(CommandCode::CMD_INFO_USER, 0);
         _sendFn(h, nullptr);
     }
 }
 
-
-} // client
+}  // namespace client
