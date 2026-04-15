@@ -16,6 +16,7 @@
 #include "CommandParser.hpp"
 #include "Context.hpp"
 #include "Protocol.hpp"
+#include "Socket.hpp"
 
 namespace client {
 
@@ -27,7 +28,6 @@ class Client {
     void run();
 
   private:
-    int _socketFd{};
     std::string _userUuid;
     Context _context;
     std::string _input;
@@ -42,6 +42,9 @@ class Client {
     void _send(const mtp_header_t& header, const void* payload) const;
 
     bool _writeAll(const void* data, std::size_t len) const;
+
+
+    Socket _socket;
 };
 
 }  // namespace client

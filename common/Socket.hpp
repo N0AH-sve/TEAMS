@@ -26,6 +26,7 @@ class Socket {
 
     static Socket createTcpIpv4();
 
+    void connect(const std::string& ip, uint16_t port) const;
     void setAddressForReuse(bool enabled) const;
     void bind(const sockaddr_in& address) const;
     void listen(int backlog) const;

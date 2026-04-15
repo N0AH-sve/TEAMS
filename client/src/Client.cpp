@@ -23,29 +23,10 @@
 namespace client {
 
 Client::Client(const std::string& ip, uint16_t port)
-    : _socketFd(::socket(AF_INET, SOCK_STREAM, 0)),
-      _dispatcher(
-          [this](const mtp_header_t& h, const void* p) { _send(h, p); }) {
-    if (_socketFd == -1) {
-        throw std::runtime_error(std::string("socket() failed: ") +
-                                 std::strerror(errno));
-    }
-
-    struct sockaddr_in serverAddr;
-    serverAddr.sin_family = AF_INET;
-    serverAddr.sin_port = htons(port);
-
-    if (::inet_pton(AF_INET, ip.c_str(), &serverAddr.sin_addr) <= 0) {
-        ::close(_socketFd);
-        // throw std::runtime_error("inet_pton() failed: invalid address: " +
-        // ip);
-    }
-    if (::connect(_socketFd, reinterpret_cast<struct sockaddr*>(&serverAddr),
-                  sizeof(serverAddr)) < 0) {
-        ::close(_socketFd);
-        // throw std::runtime_error(std::string("connect() failed: ") +
-        std::strerror(errno);
-    }
+    : _dispatcher(
+          [this](const mtp_header_t& h, const void* p) { _send(h, p); }),
+      _socket(Socket::createTcpIpv4()) {
+    _socket.connect(ip, port);
 
     _context.team_uuid = std::string(INITIAL_STATE);
     _context.channel_uuid = std::string(INITIAL_STATE);
@@ -53,8 +34,8 @@ Client::Client(const std::string& ip, uint16_t port)
 }
 
 Client::~Client() {
-    if (_socketFd != -1) {
-        ::close(_socketFd);
+    if (!_socket.isValid()) {
+        _socket.close();
     }
 }
 
@@ -62,7 +43,7 @@ void Client::run() {
     struct pollfd fds[2];
     fds[0].fd = STDIN_FILENO;
     fds[0].events = POLLIN;
-    fds[1].fd = _socketFd;
+    fds[1].fd = _socket.fd();
     fds[1].events = POLLIN;
 
     while (true) {
@@ -87,7 +68,6 @@ void Client::run() {
 
 void Client::_onStdinReadable() {
     if (!std::getline(std::cin, _input)) {
-        _socketFd = -1;
         return;
     }
     const auto result = CommandParser::parse(_input);
@@ -100,11 +80,10 @@ void Client::_onSocketReadable() {
     const std::size_t headerSize = sizeof(rawHeader);
     while (totalRead < headerSize) {
         ssize_t const n = ::recv(
-            _socketFd, reinterpret_cast<uint8_t*>(&rawHeader) + totalRead,
+            _socket.fd(), reinterpret_cast<uint8_t*>(&rawHeader) + totalRead,
             headerSize - totalRead, 0);
         if (n <= 0) {
             std::cout << "[INFO] Server disconnected.\n";
-            _socketFd = -1;
             return;
         }
         totalRead += static_cast<std::size_t>(n);
@@ -112,26 +91,23 @@ void Client::_onSocketReadable() {
     const mtp_header_t hostHeader = networkToHostHeader(rawHeader);
     if (hostHeader.signature != MTP_SIGNATURE) {
         std::cout << "[ERROR] Invalid MTP signature, closing connection.\n";
-        ::close(_socketFd);
-        _socketFd = -1;
+        _socket.close();
         return;
     }
     const uint32_t payloadLen = hostHeader.payload_length;
     if (payloadLen > MTP_MAX_PAYLOAD_LENGTH) {
         std::cout << "[ERROR] Payload too large (" << payloadLen
                   << "), closing.\n";
-        ::close(_socketFd);
-        _socketFd = -1;
+        _socket.close();
         return;
     }
     std::vector<uint8_t> payload(payloadLen);
     totalRead = 0;
     while (totalRead < payloadLen) {
-        ssize_t const n = ::recv(_socketFd, payload.data() + totalRead,
+        ssize_t const n = ::recv(_socket.fd(), payload.data() + totalRead,
                                  payloadLen - totalRead, 0);
         if (n <= 0) {
             std::cout << "[INFO] Server disconnected during payload read.\n";
-            _socketFd = -1;
             return;
         }
         totalRead += static_cast<std::size_t>(n);
@@ -145,7 +121,7 @@ bool Client::_writeAll(const void* data, std::size_t len) const {
     std::size_t remaining = len;
 
     while (remaining > 0) {
-        ssize_t const sent = ::send(_socketFd, ptr, remaining, MSG_NOSIGNAL);
+        ssize_t const sent = ::send(_socket.fd(), ptr, remaining, MSG_NOSIGNAL);
         if (sent < 0) {
             if (errno == EINTR) {
                 continue;
@@ -164,7 +140,7 @@ bool Client::_writeAll(const void* data, std::size_t len) const {
 }
 
 void Client::_send(const mtp_header_t& header, const void* payload) const {
-    if (_socketFd == -1) {
+    if (_socket.fd() == -1) {
         return;
     }
     if (!_writeAll(&header, sizeof(header))) {

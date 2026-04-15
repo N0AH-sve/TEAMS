@@ -46,6 +46,21 @@ Socket Socket::createTcpIpv4() {
     return Socket(fd);
 }
 
+void Socket::connect(const std::string& ip, uint16_t port) const {
+    sockaddr_in addr{};
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(port);
+
+    if (::inet_pton(AF_INET, ip.c_str(), &addr.sin_addr) <= 0) {
+        throw std::runtime_error("Invalid IP address");
+    }
+
+    if (::connect(_fd, reinterpret_cast<const sockaddr*>(&addr), sizeof(addr)) <
+        0) {
+        throw std::runtime_error(std::strerror(errno));
+    }
+}
+
 void Socket::setAddressForReuse(const bool enabled) const {
     const int opt = enabled ? 1 : 0;
     if (setsockopt(_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) == -1) {
