@@ -36,11 +36,15 @@ class Client {
     CommandDispatcher _dispatcher;
 
 
-    void _onSocketReadable() const;
+    void _onSocketReadable() ;
     void _onStdinReadable();
     void _onSocketWritable();
 
-    void _send(const mtp_header_t &header, const void *payload) const;
+
+    void _send(const mtp_header_t& header, const void* payload);
+
+    bool _writeAll(const void* data, std::size_t len);
+
 
 
 };

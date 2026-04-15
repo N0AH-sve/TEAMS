@@ -9,6 +9,8 @@ set(CLIENT_SOURCES
         src/CommandParser.hpp
         src/CommandDispatcher.hpp
         src/CommandDispatcher.cpp
+        src/RunClient.hpp
+        src/RunClient.cpp
 
 )
 
