@@ -14,7 +14,7 @@ RunClient::RunClient(int argc, char** argv) {
 }
 
 int RunClient::run() const {
-    if (_args.size() == 2 && (_args[1] == "-h" || _args[1] == "--help")) { // NOLINT
+    if (_args.size() == 2 && (_args.at(1) == "-h" || _args.at(1) == "--help")) {
         printUsage();
         return 0;
     }

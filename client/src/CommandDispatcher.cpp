@@ -180,7 +180,7 @@ void CommandDispatcher::_user(const CommandArgs& args,
 void CommandDispatcher::_send(const CommandArgs& args,
                               Context& /*unused*/) const {
     if (!_validateArgs(args, 2, {UUID_LENGTH, MAX_BODY_LENGTH},
-                       "/send [\"user_uuid\"] [\"message_body\"]")) {
+                       R"(/send ["user_uuid"] ["message_body"])")) {
         return;
     }
     req_send_t payload{};
@@ -236,8 +236,10 @@ void CommandDispatcher::_subscribed(const CommandArgs& args,
 
 void CommandDispatcher::_unsubscribe(const CommandArgs& args,
                                      Context& /*unused*/) const {
-    if (!_validateArgs(args, 1, {UUID_LENGTH}, "/unsubscribe [\"team_uuid\"]"))
+    if (!_validateArgs(args, 1, {UUID_LENGTH},
+                       "/unsubscribe [\"team_uuid\"]")) {
         return;
+    }
     req_subscribe_t payload{};
     std::strncpy(payload.team_uuid, args.at(0).c_str(), UUID_LENGTH);
     auto const h = _makeHeader(CommandCode::CMD_UNSUBSCRIBE, sizeof(payload));
@@ -289,7 +291,7 @@ void CommandDispatcher::_create(const CommandArgs& args, Context& ctx) const {
         _sendFn(h, &payload);
     } else if (_hasTeam(ctx) && _hasChannel(ctx)) {
         if (!_validateArgs(args, 2, {MAX_NAME_LENGTH, MAX_BODY_LENGTH},
-                           "/create [\"thread_title\"] [\"thread_message\"]")) {
+                           R"(/create ["thread_title"] ["thread_message"])")) {
             return;
         }
         req_create_thread_t payload{};
@@ -305,7 +307,7 @@ void CommandDispatcher::_create(const CommandArgs& args, Context& ctx) const {
     } else if (_hasTeam(ctx)) {
         if (!_validateArgs(
                 args, 2, {MAX_NAME_LENGTH, MAX_DESCRIPTION_LENGTH},
-                "/create [\"channel_name\"] [\"channel_description\"]")) {
+                R"(/create ["channel_name"] ["channel_description"])")) {
             return;
         }
         req_create_channel_t payload{};
@@ -318,7 +320,7 @@ void CommandDispatcher::_create(const CommandArgs& args, Context& ctx) const {
         _sendFn(h, &payload);
     } else {
         if (!_validateArgs(args, 2, {MAX_NAME_LENGTH, MAX_DESCRIPTION_LENGTH},
-                           "/create [\"team_name\"] [\"team_description\"]")) {
+                           R"(/create ["team_name"] ["team_description"])")) {
             return;
         }
         req_create_team_t payload{};

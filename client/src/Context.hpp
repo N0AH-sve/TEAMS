@@ -10,7 +10,6 @@
 #include <string>
 #include <string_view>
 
-
 namespace client {
 
 inline constexpr std::string_view INITIAL_STATE = "None";

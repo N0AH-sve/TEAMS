@@ -7,6 +7,8 @@
 
 #pragma once
 
+#include <map>
+
 #include "CommandParser.hpp"
 
 namespace client {
