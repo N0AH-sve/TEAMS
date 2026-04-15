@@ -11,6 +11,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "CommandDispatcher.hpp"
 #include "CommandParser.hpp"

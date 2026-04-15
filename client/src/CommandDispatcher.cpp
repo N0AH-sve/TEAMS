@@ -166,7 +166,7 @@ void CommandDispatcher::_users(const CommandArgs& args,
 
 void CommandDispatcher::_user(const CommandArgs& args,
                               Context& /*unused*/) const {
-    if (!_validateArgs(args, 1, {UUID_LENGTH}, "/user [\"user_uuid\"]")) {
+    if (!_validateArgs(args, 1, {UUID_LENGTH - 1}, "/user [\"user_uuid\"]")) {
         return;
     }
 
@@ -218,8 +218,8 @@ void CommandDispatcher::_subscribed(const CommandArgs& args,
         std::cout << "[ERROR] Usage : /subscribed ?[\"team_uuid\"]\n";
         return;
     }
-    if (args.size() == 1 && args.at(0).size() > UUID_LENGTH) {
-        std::cout << "[ERROR] UUID too big (max " << UUID_LENGTH << ")\n";
+    if (args.size() == 1 && args.at(0).size() >= UUID_LENGTH) {
+        std::cout << "[ERROR] UUID too big (max " << UUID_LENGTH - 1 << ")\n";
         return;
     }
     if (args.empty()) {

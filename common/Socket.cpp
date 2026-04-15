@@ -52,12 +52,12 @@ void Socket::connect(const std::string& ip, uint16_t port) const {
     addr.sin_port = htons(port);
 
     if (::inet_pton(AF_INET, ip.c_str(), &addr.sin_addr) <= 0) {
-        throw std::runtime_error("Invalid IP address");
+        throw makeError("Invalid IP address");
     }
 
     if (::connect(_fd, reinterpret_cast<const sockaddr*>(&addr), sizeof(addr)) <
         0) {
-        throw std::runtime_error(std::strerror(errno));
+        throw makeError(std::strerror(errno));
     }
 }
 

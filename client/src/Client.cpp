@@ -34,7 +34,7 @@ Client::Client(const std::string& ip, uint16_t port)
 }
 
 Client::~Client() {
-    if (!_socket.isValid()) {
+    if (_socket.isValid()) {
         _socket.close();
     }
 }
