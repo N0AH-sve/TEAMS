@@ -4,11 +4,12 @@ set(CLIENT_SOURCES
         src/Context.hpp
         src/EventHandler.hpp
         src/Client.cpp
-        ../common/Socket.cpp
+        ${CMAKE_SOURCE_DIR}/common/Socket.cpp
         src/CommandParser.cpp
         src/CommandParser.hpp
         src/CommandDispatcher.hpp
         src/CommandDispatcher.cpp
+
 )
 
 add_executable(myteams_cli ${CLIENT_SOURCES})

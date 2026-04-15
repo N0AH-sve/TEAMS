@@ -7,7 +7,7 @@
 namespace client {
 class EventReceiver {
   public:
-    void handle(const mtp_header_t& header, const uint8_t* payload);
+    void handle(const mtp_header_t& header, const uint8_t* payload) { return; };
 
   private:
     void _onUserLoggedIn(const mtp_header_t& header, const uint8_t* payload);

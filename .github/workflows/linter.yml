@@ -9,8 +9,6 @@ on:
 permissions:
   contents: read
   pull-requests: write
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
   cpp-linter:
@@ -28,8 +26,7 @@ jobs:
         run: cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
       - name: Run clang-format
-        run: |
-            find server/ client/ libs/ -type f \( -name "*.cpp" -o -name "*.h" -o -name "*.hpp" \) -print0 | \
-            xargs -0 clang-format --dry-run --Werror
+        run: find server/ client/ libs/ -name "*.cpp" -o -name "*.h" -o -name "*.hpp" | xargs clang-format --dry-run --Werror
+
       - name: Run clang-tidy
         run: run-clang-tidy -p build/ -header-filter='*\.hpp$' '(server|client)/.*\.cpp$'

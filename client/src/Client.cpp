@@ -76,9 +76,9 @@ void Client::run() {
     }
 }
 
-void Client::_onSocketReadable() {
-    mtp_header_t header;
-    ssize_t bytesRead = recv(_socketFd, &header, sizeof(header), 0);
+void Client::_onSocketReadable() const {
+    mtp_header_t header{};
+    ssize_t const bytesRead = recv(_socketFd, &header, sizeof(header), 0);
     if (bytesRead <= 0) {
         return;
     }
@@ -96,11 +96,11 @@ void Client::_onSocketWritable() {}
 void Client::_onStdinReadable() {
     std::getline(std::cin, _input);
 
-    auto result = CommandParser::parse(_input);
+    const auto result = CommandParser::parse(_input);
     _dispatcher.dispatch(result, _context);
 }
 
-void Client::_send(const mtp_header_t& header, const void* payload) {
+void Client::_send(const mtp_header_t& header, const void* payload) const {
     if (send(_socketFd, &header, sizeof(header), 0) < 0) {
         std::cout << "[ERROR] send header failed\n";
         return;
