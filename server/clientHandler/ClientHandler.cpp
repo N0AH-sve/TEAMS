@@ -24,7 +24,10 @@ void ClientHandler::onConnect(Socket&& clientSocket) {
     _buffers[fd] = std::move(buffer);
 }
 
-void ClientHandler::onDisconnect(const int fd) { _buffers.erase(fd); }
+void ClientHandler::onDisconnect(const int fd) {
+    _commandHandler.onDisconnect(fd);
+    _buffers.erase(fd);
+}
 
 ReadStatus ClientHandler::onReadable(const int fd) {
     if (!_buffers.contains(fd)) {
