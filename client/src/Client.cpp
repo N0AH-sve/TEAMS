@@ -31,7 +31,7 @@ Client::Client(const std::string& ip, uint16_t port)
                                  std::strerror(errno));
     }
 
-    struct sockaddr_in serverAddr{};
+    struct sockaddr_in serverAddr;
     serverAddr.sin_family = AF_INET;
     serverAddr.sin_port = htons(port);
 
