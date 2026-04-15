@@ -43,7 +43,6 @@ class Client {
 
     bool _writeAll(const void* data, std::size_t len) const;
 
-
     Socket _socket;
 };
 
