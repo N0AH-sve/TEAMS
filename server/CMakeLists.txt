@@ -1,5 +1,13 @@
 set(SERVER_SOURCES
+        ../common/Socket.cpp
+        argumentParser/ArgumentParser.cpp
+        clientHandler/ClientHandler.cpp
+        commandHandler/CommandHandler.cpp
         main.cpp
+        model/DataStore.cpp
+        pollManager/PollManager.cpp
+        saveManager/SaveManager.cpp
+        Server.cpp
 )
 
 add_executable(myteams_server ${SERVER_SOURCES})
