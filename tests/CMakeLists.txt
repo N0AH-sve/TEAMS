@@ -9,10 +9,12 @@ FetchContent_MakeAvailable(googletest)
 add_executable(myteams_tests
     test_login_logout.cpp
     test_users_user.cpp
+    test_send_messages.cpp
     ${CMAKE_SOURCE_DIR}/common/Socket.cpp
     ${CMAKE_SOURCE_DIR}/server/commandHandler/CommandHandler.cpp
     ${CMAKE_SOURCE_DIR}/server/commandHandler/CommandHandler_login.cpp
     ${CMAKE_SOURCE_DIR}/server/commandHandler/CommandHandler_users.cpp
+    ${CMAKE_SOURCE_DIR}/server/commandHandler/CommandHandler_messages.cpp
     ${CMAKE_SOURCE_DIR}/server/commandHandler/CommandHandler_teams.cpp
     ${CMAKE_SOURCE_DIR}/server/clientHandler/ClientHandler.cpp
     ${CMAKE_SOURCE_DIR}/server/model/DataStore.cpp

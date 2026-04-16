@@ -13,6 +13,7 @@
 #include <unistd.h>
 
 #include <cerrno>
+#include <cstdio>
 #include <cstring>
 #include <iostream>
 #include <stdexcept>
@@ -54,14 +55,18 @@ void Client::run() {
             }
             break;
         }
-        if ((fds[0].revents & POLLIN) != 0) {
-            _onStdinReadable();
-        }
         if ((fds[1].revents & POLLIN) != 0) {
             _onSocketReadable();
+            std::fflush(stdout);
+            if (!_socket.isValid()) {
+                break;
+            }
         }
         if ((fds[1].revents & (POLLHUP | POLLERR)) != 0) {
             break;
+        }
+        if ((fds[0].revents & POLLIN) != 0) {
+            _onStdinReadable();
         }
     }
 }
@@ -84,6 +89,7 @@ void Client::_onSocketReadable() {
             headerSize - totalRead, 0);
         if (n <= 0) {
             std::cout << "[INFO] Server disconnected.\n";
+            _socket.close();
             return;
         }
         totalRead += static_cast<std::size_t>(n);
@@ -108,6 +114,7 @@ void Client::_onSocketReadable() {
                                  payloadLen - totalRead, 0);
         if (n <= 0) {
             std::cout << "[INFO] Server disconnected during payload read.\n";
+            _socket.close();
             return;
         }
         totalRead += static_cast<std::size_t>(n);

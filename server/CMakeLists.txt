@@ -5,6 +5,7 @@ set(SERVER_SOURCES
         commandHandler/CommandHandler.cpp
         commandHandler/CommandHandler_login.cpp
         commandHandler/CommandHandler_users.cpp
+        commandHandler/CommandHandler_messages.cpp
         commandHandler/CommandHandler_teams.cpp
         main.cpp
         model/DataStore.cpp

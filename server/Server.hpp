@@ -32,4 +32,5 @@ class Server {
 
     void acceptNewClient();
     void disconnectClient(int fd);
+    void syncClientPollEvents();
 };
