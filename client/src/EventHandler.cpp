@@ -18,7 +18,6 @@
 extern "C" {
 #include "logging_client.h"
 }
-
 namespace client {
 
 EventHandler::EventHandler() {
