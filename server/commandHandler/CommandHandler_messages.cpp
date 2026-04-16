@@ -98,7 +98,7 @@ void CommandHandler::_handleMessages(const int fd, const uint8_t* payload) {
     for (const auto& m : msgs) {
         resp_message_t entry{};
         ch_helpers::copyToFixedBuffer(entry.sender_uuid, m.sender_uuid);
-        entry.timestamp = static_cast<uint64_t>(m.timestamp);
+        entry.timestamp = Socket::hostToNetwork64(static_cast<uint64_t>(m.timestamp));
         ch_helpers::copyToFixedBuffer(entry.body, m.body);
         entries.push_back(entry);
     }

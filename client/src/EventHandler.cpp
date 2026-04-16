@@ -176,7 +176,7 @@ void EventHandler::_onThreadCreated(const uint8_t* payload) {
     }
     const auto& evt = *reinterpret_cast<const evt_thread_created_t*>(payload);
     const time_t ts =
-        static_cast<time_t>(Socket::networkToHost16(evt.timestamp));
+        static_cast<time_t>(Socket::networkToHost64(evt.timestamp));
     client_event_thread_created(evt.uuid, evt.creator_uuid, ts, evt.title,
                                 evt.body);
 }
@@ -245,7 +245,7 @@ void EventHandler::_onMessagesResponse(const mtp_header_t& header,
     const auto* entries = reinterpret_cast<const resp_message_t*>(payload);
     for (std::size_t i = 0; i < count; ++i) {
         const auto ts =
-            static_cast<time_t>(Socket::networkToHost16(entries[i].timestamp));
+            static_cast<time_t>(Socket::networkToHost64(entries[i].timestamp));
         client_private_message_print_messages(entries[i].sender_uuid, ts,
                                               entries[i].body);
     }
@@ -335,7 +335,7 @@ void EventHandler::_onCreateThreadResponse(const mtp_header_t& header,
     }
     const auto& resp = *reinterpret_cast<const resp_thread_t*>(payload);
     const auto ts =
-        static_cast<time_t>(Socket::networkToHost16(resp.timestamp));
+        static_cast<time_t>(Socket::networkToHost64(resp.timestamp));
     client_print_thread_created(resp.uuid, resp.creator_uuid, ts, resp.title,
                                 resp.body);
 }
@@ -350,7 +350,7 @@ void EventHandler::_onCreateReplyResponse(const mtp_header_t& header,
     }
     const auto& resp = *reinterpret_cast<const resp_reply_t*>(payload);
     const auto ts =
-        static_cast<time_t>(Socket::networkToHost16(resp.timestamp));
+        static_cast<time_t>(Socket::networkToHost64(resp.timestamp));
     client_print_reply_created(resp.uuid, resp.creator_uuid, ts, resp.body);
 }
 
@@ -389,7 +389,7 @@ void EventHandler::_onListThreadsResponse(const mtp_header_t& header,
     const auto* entries = reinterpret_cast<const resp_thread_t*>(payload);
     for (std::size_t i = 0; i < count; ++i) {
         const auto ts =
-            static_cast<time_t>(Socket::networkToHost16(entries[i].timestamp));
+            static_cast<time_t>(Socket::networkToHost64(entries[i].timestamp));
         client_channel_print_threads(entries[i].uuid, entries[i].creator_uuid,
                                      ts, entries[i].title, entries[i].body);
     }
@@ -404,7 +404,7 @@ void EventHandler::_onListRepliesResponse(const mtp_header_t& header,
     const auto* entries = reinterpret_cast<const resp_reply_t*>(payload);
     for (std::size_t i = 0; i < count; ++i) {
         const auto ts =
-            static_cast<time_t>(Socket::networkToHost16(entries[i].timestamp));
+            static_cast<time_t>(Socket::networkToHost64(entries[i].timestamp));
         client_thread_print_replies(entries[i].uuid, entries[i].creator_uuid,
                                     ts, entries[i].body);
     }
@@ -456,7 +456,7 @@ void EventHandler::_onInfoThreadResponse(const mtp_header_t& header,
     }
     const auto& resp = *reinterpret_cast<const resp_thread_t*>(payload);
     const time_t ts =
-        static_cast<time_t>(Socket::networkToHost16(resp.timestamp));
+        static_cast<time_t>(Socket::networkToHost64(resp.timestamp));
     client_print_thread(resp.uuid, resp.creator_uuid, ts, resp.title,
                         resp.body);
 }
