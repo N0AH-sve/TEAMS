@@ -11,6 +11,7 @@ set(CLIENT_SOURCES
         src/CommandDispatcher.cpp
         src/RunClient.hpp
         src/RunClient.cpp
+        src/EventHandler.cpp
 
 )
 

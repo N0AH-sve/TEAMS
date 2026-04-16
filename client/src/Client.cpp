@@ -112,7 +112,7 @@ void Client::_onSocketReadable() {
         }
         totalRead += static_cast<std::size_t>(n);
     }
-    EventReceiver handler;
+    EventHandler handler;
     handler.handle(hostHeader, payloadLen > 0 ? payload.data() : nullptr);
 }
 
