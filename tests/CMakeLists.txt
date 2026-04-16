@@ -8,6 +8,7 @@ FetchContent_MakeAvailable(googletest)
 
 add_executable(myteams_tests
     test_login_logout.cpp
+    test_users_user.cpp
     ${CMAKE_SOURCE_DIR}/common/Socket.cpp
     ${CMAKE_SOURCE_DIR}/server/commandHandler/CommandHandler.cpp
     ${CMAKE_SOURCE_DIR}/server/commandHandler/CommandHandler_login.cpp
