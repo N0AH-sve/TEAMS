@@ -5,6 +5,7 @@
 ** CMD_SEND and CMD_MESSAGES handlers
 */
 
+#include <algorithm>
 #include <cstring>
 #include <ctime>
 #include <vector>
@@ -70,7 +71,13 @@ void CommandHandler::_handleMessages(const int fd, const uint8_t* payload) {
         return;
     }
 
-    const auto msgs = _dataStore.get().getUserMessages(targetUuid);
+    const std::string senderUuid = _fdToUuid.at(fd);
+    auto msgs =
+        _dataStore.get().getMessagesBetweenUsers(senderUuid, targetUuid);
+    std::sort(msgs.begin(), msgs.end(),
+              [](const PrivateMessage& a, const PrivateMessage& b) {
+                  return a.timestamp < b.timestamp;
+              });
 
     std::vector<resp_message_t> entries;
     entries.reserve(msgs.size());
