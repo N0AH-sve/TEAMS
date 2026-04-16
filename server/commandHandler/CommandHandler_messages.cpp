@@ -59,11 +59,9 @@ void CommandHandler::_handleSend(const int fd, const uint8_t* payload) {
             evt_message_received_t event{};
             ch_helpers::copyToFixedBuffer(event.sender_uuid, senderUuid);
             ch_helpers::copyToFixedBuffer(event.body, body);
-            const auto eventHeader =
-                _makeHeader(PacketType::PACKET_EVENT,
-                            CommandCode::EVT_MESSAGE_RECEIVED,
-                            StatusCode::STATUS_OK,
-                            sizeof(evt_message_received_t));
+            const auto eventHeader = _makeHeader(
+                PacketType::PACKET_EVENT, CommandCode::EVT_MESSAGE_RECEIVED,
+                StatusCode::STATUS_OK, sizeof(evt_message_received_t));
             _clientHandler.get().send(receiverFd, eventHeader, &event);
             break;
         }
@@ -98,7 +96,8 @@ void CommandHandler::_handleMessages(const int fd, const uint8_t* payload) {
     for (const auto& m : msgs) {
         resp_message_t entry{};
         ch_helpers::copyToFixedBuffer(entry.sender_uuid, m.sender_uuid);
-        entry.timestamp = Socket::hostToNetwork64(static_cast<uint64_t>(m.timestamp));
+        entry.timestamp =
+            Socket::hostToNetwork64(static_cast<uint64_t>(m.timestamp));
         ch_helpers::copyToFixedBuffer(entry.body, m.body);
         entries.push_back(entry);
     }

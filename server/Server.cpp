@@ -99,4 +99,3 @@ void Server::syncClientPollEvents() {
         _pollManager.updateFdEvents(fd, events);
     }
 }
-
