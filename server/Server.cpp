@@ -46,7 +46,8 @@ void Server::run() {
             } else {
                 if (_clientHandler.onReadable(fd) == ReadStatus::DISCONNECT) {
                     disconnectClient(fd);
-                } else if (_clientHandler.onWritable(fd) == WriteStatus::ERROR) {
+                } else if (_clientHandler.onWritable(fd) ==
+                           WriteStatus::ERROR) {
                     disconnectClient(fd);
                 }
             }
