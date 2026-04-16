@@ -54,6 +54,20 @@ void CommandHandler::_handleSend(const int fd, const uint8_t* payload) {
                     StatusCode::STATUS_OK, 0);
     _clientHandler.get().send(fd, response, nullptr);
 
+    for (const auto& [receiverFd, uuid] : _fdToUuid) {
+        if (uuid == receiverUuid) {
+            evt_message_received_t event{};
+            ch_helpers::copyToFixedBuffer(event.sender_uuid, senderUuid);
+            ch_helpers::copyToFixedBuffer(event.body, body);
+            const auto eventHeader =
+                _makeHeader(PacketType::PACKET_EVENT,
+                            CommandCode::EVT_MESSAGE_RECEIVED,
+                            StatusCode::STATUS_OK,
+                            sizeof(evt_message_received_t));
+            _clientHandler.get().send(receiverFd, eventHeader, &event);
+            break;
+        }
+    }
 }
 
 void CommandHandler::_handleMessages(const int fd, const uint8_t* payload) {
