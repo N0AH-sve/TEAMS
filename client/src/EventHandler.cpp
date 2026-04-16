@@ -134,7 +134,7 @@ void EventHandler::_onUserLoggedIn(const uint8_t* payload) {
     if (payload == nullptr) {
         return;
     }
-    const auto evt = reinterpret_cast<const evt_user_status_t&>(payload);
+    const auto& evt = *reinterpret_cast<const evt_user_status_t*>(payload);
     client_event_logged_in(evt.user_uuid, evt.user_name);
 }
 
@@ -142,7 +142,7 @@ void EventHandler::_onUserLoggedOut(const uint8_t* payload) {
     if (payload == nullptr) {
         return;
     }
-    const auto evt = reinterpret_cast<const evt_user_status_t&>(payload);
+    const auto& evt = *reinterpret_cast<const evt_user_status_t*>(payload);
     client_event_logged_out(evt.user_uuid, evt.user_name);
 }
 
@@ -150,7 +150,7 @@ void EventHandler::_onMessageReceived(const uint8_t* payload) {
     if (payload == nullptr) {
         return;
     }
-    const auto evt = reinterpret_cast<const evt_message_received_t&>(payload);
+    const auto& evt = *reinterpret_cast<const evt_message_received_t*>(payload);
     client_event_private_message_received(evt.sender_uuid, evt.body);
 }
 
@@ -158,7 +158,7 @@ void EventHandler::_onTeamCreated(const uint8_t* payload) {
     if (payload == nullptr) {
         return;
     }
-    const auto evt = reinterpret_cast<const resp_team_t&>(payload);
+    const auto& evt = *reinterpret_cast<const resp_team_t*>(payload);
     client_event_team_created(evt.uuid, evt.name, evt.description);
 }
 
@@ -166,7 +166,7 @@ void EventHandler::_onChannelCreated(const uint8_t* payload) {
     if (payload == nullptr) {
         return;
     }
-    const auto evt = reinterpret_cast<const evt_channel_created_t&>(payload);
+    const auto& evt = *reinterpret_cast<const evt_channel_created_t*>(payload);
     client_event_channel_created(evt.uuid, evt.name, evt.description);
 }
 
@@ -174,7 +174,7 @@ void EventHandler::_onThreadCreated(const uint8_t* payload) {
     if (payload == nullptr) {
         return;
     }
-    const auto evt = reinterpret_cast<const evt_thread_created_t&>(payload);
+    const auto& evt = *reinterpret_cast<const evt_thread_created_t*>(payload);
     const time_t ts =
         static_cast<time_t>(Socket::networkToHost16(evt.timestamp));
     client_event_thread_created(evt.uuid, evt.creator_uuid, ts, evt.title,
@@ -185,7 +185,7 @@ void EventHandler::_onReplyCreated(const uint8_t* payload) {
     if (payload == nullptr) {
         return;
     }
-    const auto evt = reinterpret_cast<const evt_reply_created_t&>(payload);
+    const auto& evt = *reinterpret_cast<const evt_reply_created_t*>(payload);
     client_event_thread_reply_received(evt.team_uuid, evt.thread_uuid,
                                        evt.creator_uuid, evt.body);
 }
@@ -198,7 +198,7 @@ void EventHandler::_onLoginResponse(const mtp_header_t& header,
     if (payload == nullptr) {
         return;
     }
-    const auto resp = reinterpret_cast<const resp_login_t&>(payload);
+    const auto& resp = *reinterpret_cast<const resp_login_t*>(payload);
     _userUuid = resp.user_uuid;
     client_event_logged_in(resp.user_uuid, resp.user_name);
 }
@@ -230,7 +230,7 @@ void EventHandler::_onUserResponse(const mtp_header_t& header,
     if (payload == nullptr) {
         return;
     }
-    const auto resp = reinterpret_cast<const resp_user_t&>(payload);
+    const auto& resp = *reinterpret_cast<const resp_user_t*>(payload);
     client_print_user(resp.user_uuid, resp.user_name, resp.is_logged_in);
 }
 
@@ -259,7 +259,7 @@ void EventHandler::_onSubscribeResponse(const mtp_header_t& header,
     if (payload == nullptr) {
         return;
     }
-    const auto resp = reinterpret_cast<const resp_team_t&>(payload);
+    const auto& resp = *reinterpret_cast<const resp_team_t*>(payload);
     client_print_subscribed(_userUuid.c_str(), resp.uuid);
 }
 
@@ -297,7 +297,7 @@ void EventHandler::_onUnsubscribeResponse(const mtp_header_t& header,
     if (payload == nullptr) {
         return;
     }
-    const auto resp = reinterpret_cast<const resp_team_t&>(payload);
+    const auto& resp = *reinterpret_cast<const resp_team_t*>(payload);
     client_print_unsubscribed(_userUuid.c_str(), resp.uuid);
 }
 
@@ -309,7 +309,7 @@ void EventHandler::_onCreateTeamResponse(const mtp_header_t& header,
     if (payload == nullptr) {
         return;
     }
-    const auto resp = reinterpret_cast<const resp_team_t&>(payload);
+    const auto& resp = *reinterpret_cast<const resp_team_t*>(payload);
     client_print_team_created(resp.uuid, resp.name, resp.description);
 }
 
@@ -321,7 +321,7 @@ void EventHandler::_onCreateChannelResponse(const mtp_header_t& header,
     if (payload == nullptr) {
         return;
     }
-    const auto resp = reinterpret_cast<const resp_channel_t&>(payload);
+    const auto& resp = *reinterpret_cast<const resp_channel_t*>(payload);
     client_print_channel_created(resp.uuid, resp.name, resp.description);
 }
 
@@ -333,7 +333,7 @@ void EventHandler::_onCreateThreadResponse(const mtp_header_t& header,
     if (payload == nullptr) {
         return;
     }
-    const auto resp = reinterpret_cast<const resp_thread_t&>(payload);
+    const auto& resp = *reinterpret_cast<const resp_thread_t*>(payload);
     const auto ts =
         static_cast<time_t>(Socket::networkToHost16(resp.timestamp));
     client_print_thread_created(resp.uuid, resp.creator_uuid, ts, resp.title,
@@ -348,7 +348,7 @@ void EventHandler::_onCreateReplyResponse(const mtp_header_t& header,
     if (payload == nullptr) {
         return;
     }
-    const auto resp = reinterpret_cast<const resp_reply_t&>(payload);
+    const auto& resp = *reinterpret_cast<const resp_reply_t*>(payload);
     const auto ts =
         static_cast<time_t>(Socket::networkToHost16(resp.timestamp));
     client_print_reply_created(resp.uuid, resp.creator_uuid, ts, resp.body);
@@ -418,7 +418,7 @@ void EventHandler::_onInfoUserResponse(const mtp_header_t& header,
     if (payload == nullptr) {
         return;
     }
-    const auto resp = reinterpret_cast<const resp_login_t&>(payload);
+    const auto& resp = *reinterpret_cast<const resp_login_t*>(payload);
     client_print_user(resp.user_uuid, resp.user_name, 1);
 }
 
@@ -430,7 +430,7 @@ void EventHandler::_onInfoTeamResponse(const mtp_header_t& header,
     if (payload == nullptr) {
         return;
     }
-    const auto resp = reinterpret_cast<const resp_team_t&>(payload);
+    const auto& resp = *reinterpret_cast<const resp_team_t*>(payload);
     client_print_team(resp.uuid, resp.name, resp.description);
 }
 
@@ -442,7 +442,7 @@ void EventHandler::_onInfoChannelResponse(const mtp_header_t& header,
     if (payload == nullptr) {
         return;
     }
-    const auto resp = reinterpret_cast<const resp_channel_t&>(payload);
+    const auto& resp = *reinterpret_cast<const resp_channel_t*>(payload);
     client_print_channel(resp.uuid, resp.name, resp.description);
 }
 
@@ -454,7 +454,7 @@ void EventHandler::_onInfoThreadResponse(const mtp_header_t& header,
     if (payload == nullptr) {
         return;
     }
-    const auto resp = reinterpret_cast<const resp_thread_t&>(payload);
+    const auto& resp = *reinterpret_cast<const resp_thread_t*>(payload);
     const time_t ts =
         static_cast<time_t>(Socket::networkToHost16(resp.timestamp));
     client_print_thread(resp.uuid, resp.creator_uuid, ts, resp.title,
