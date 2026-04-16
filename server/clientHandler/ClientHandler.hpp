@@ -32,6 +32,9 @@ class ClientHandler {
 
     void send(int fd, const mtp_header_t& header, const void* payload);
 
+    [[nodiscard]] bool hasPendingOutgoing(int fd) const;
+    [[nodiscard]] std::vector<int> getClientFds() const;
+
   private:
     enum class ExtractStatus : uint8_t { NO_PACKET, PACKET, DISCONNECT };
 
