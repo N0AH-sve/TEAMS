@@ -56,16 +56,6 @@ void CommandHandler::_handleUser(const int fd, const uint8_t* payload) {
     _clientHandler.get().send(fd, response, &entry);
 }
 
-void CommandHandler::_handleSend(const int fd, const uint8_t* payload) {
-    (void)fd;
-    (void)payload;
-}
-
-void CommandHandler::_handleMessages(const int fd, const uint8_t* payload) {
-    (void)fd;
-    (void)payload;
-}
-
 void CommandHandler::_handleInfoUser(const int fd) {
     const auto& userUuid = _fdToUuid.at(fd);
     const auto userOpt = _dataStore.get().findUserById(userUuid);
