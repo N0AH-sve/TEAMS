@@ -67,12 +67,20 @@ void Client::run() {
         }
         if ((fds[0].revents & POLLIN) != 0) {
             _onStdinReadable();
+            if (!_socket.isValid()) {
+                break;
+            }
         }
     }
 }
 
 void Client::_onStdinReadable() {
     if (!std::getline(std::cin, _input)) {
+        return;
+    }
+    if (strcmp(_input.c_str(), "/quit") == 0 ||
+        strcmp(_input.c_str(), "/exit") == 0) {
+        _socket.close();
         return;
     }
     const auto result = CommandParser::parse(_input);
