@@ -1,15 +1,16 @@
-#include <uuid/uuid.h>
-
-#include <array>
+#include <algorithm>
 #include <cstring>
+#include <ctime>
 
 #include "../clientHandler/ClientHandler.hpp"
+#include "Channel.hpp"
 #include "CommandHandler.hpp"
 #include "CommandHandlerHelpers.hpp"
 #include "DataStore.hpp"
 #include "Protocol.hpp"
-#include "Channel.hpp"
+#include "Socket.hpp"
 #include "Team.hpp"
+#include "Thread.hpp"
 
 extern "C" {
 #include "logging_server.h"
@@ -32,13 +33,17 @@ void CommandHandler::_handleUnsubscribe(const int fd, const uint8_t* payload) {
     (void)payload;
 }
 
+static resp_team_t _buildTeamPayload(const Team& team) {
+    resp_team_t p{};
+    ch_helpers::copyToFixedBuffer(p.uuid, team.uuid);
+    ch_helpers::copyToFixedBuffer(p.name, team.name);
+    ch_helpers::copyToFixedBuffer(p.description, team.description);
+    return p;
+}
+
 void CommandHandler::_handleCreateTeam(const int fd, const uint8_t* payload) {
     if (payload == nullptr) {
-        const auto response =
-            _makeHeader(PacketType::PACKET_RESPONSE, CommandCode::CMD_CREATE_TEAM,
-                        StatusCode::STATUS_ERROR_BAD_REQUEST, 0);
-        _clientHandler.get().send(fd, response, nullptr);
-        return;
+        return _sendError(fd, CommandCode::CMD_CREATE_TEAM, StatusCode::STATUS_ERROR_BAD_REQUEST);
     }
 
     req_create_team_t request{};
@@ -47,51 +52,43 @@ void CommandHandler::_handleCreateTeam(const int fd, const uint8_t* payload) {
     const std::string description = ch_helpers::toStdString(request.description);
 
     if (_dataStore.get().findTeamByName(name).has_value()) {
-        const auto response =
-            _makeHeader(PacketType::PACKET_RESPONSE, CommandCode::CMD_CREATE_TEAM,
-                        StatusCode::STATUS_ERROR_ALREADY_EXISTS, 0);
-        _clientHandler.get().send(fd, response, nullptr);
-        return;
+        return _sendError(fd, CommandCode::CMD_CREATE_TEAM, StatusCode::STATUS_ERROR_ALREADY_EXISTS);
     }
 
-    uuid_t rawUuid;
-    std::array<char, UUID_LENGTH> uuidBuffer{};
-    uuid_generate(&rawUuid[0]);
-    uuid_unparse_lower(&rawUuid[0], uuidBuffer.data());
-
-    Team newTeam{};
-    newTeam.uuid = uuidBuffer.data();
-    newTeam.name = name;
-    newTeam.description = description;
+    Team newTeam{_generateUuid(), name, description, {}, {}};
     _dataStore.get().addTeam(newTeam);
+    server_event_team_created(newTeam.uuid.c_str(), newTeam.name.c_str(), _fdToUuid.at(fd).c_str());
 
-    const std::string& creatorUuid = _fdToUuid.at(fd);
-    server_event_team_created(newTeam.uuid.c_str(), newTeam.name.c_str(), creatorUuid.c_str());
+    const auto respPayload = _buildTeamPayload(newTeam);
+    const auto response = _makeHeader(PacketType::PACKET_RESPONSE, CommandCode::CMD_CREATE_TEAM,
+                                      StatusCode::STATUS_OK, sizeof(resp_team_t));
+    _clientHandler.get().send(fd, response, &respPayload);
 
-    resp_team_t responsePayload{};
-    ch_helpers::copyToFixedBuffer(responsePayload.uuid, newTeam.uuid);
-    ch_helpers::copyToFixedBuffer(responsePayload.name, newTeam.name);
-    ch_helpers::copyToFixedBuffer(responsePayload.description, newTeam.description);
-
-    const auto response =
-        _makeHeader(PacketType::PACKET_RESPONSE, CommandCode::CMD_CREATE_TEAM,
-                    StatusCode::STATUS_OK, sizeof(resp_team_t));
-    _clientHandler.get().send(fd, response, &responsePayload);
-
-    const auto eventHeader =
-        _makeHeader(PacketType::PACKET_EVENT, CommandCode::EVT_TEAM_CREATED,
-                    StatusCode::STATUS_OK, sizeof(resp_team_t));
-    _broadcastToLoggedIn(fd, eventHeader, &responsePayload);
+    const auto eventHeader = _makeHeader(PacketType::PACKET_EVENT, CommandCode::EVT_TEAM_CREATED,
+                                         StatusCode::STATUS_OK, sizeof(resp_team_t));
+    _broadcastToLoggedIn(fd, eventHeader, &respPayload);
 }
 
-void CommandHandler::_handleCreateChannel(const int fd,
-                                          const uint8_t* payload) {
+static resp_channel_t _buildChannelPayload(const Channel& channel) {
+    resp_channel_t p{};
+    ch_helpers::copyToFixedBuffer(p.uuid, channel.uuid);
+    ch_helpers::copyToFixedBuffer(p.name, channel.name);
+    ch_helpers::copyToFixedBuffer(p.description, channel.description);
+    return p;
+}
+
+static evt_channel_created_t _buildChannelEvent(const Channel& channel) {
+    evt_channel_created_t e{};
+    ch_helpers::copyToFixedBuffer(e.team_uuid, channel.team_uuid);
+    ch_helpers::copyToFixedBuffer(e.uuid, channel.uuid);
+    ch_helpers::copyToFixedBuffer(e.name, channel.name);
+    ch_helpers::copyToFixedBuffer(e.description, channel.description);
+    return e;
+}
+
+void CommandHandler::_handleCreateChannel(const int fd, const uint8_t* payload) {
     if (payload == nullptr) {
-        const auto response =
-            _makeHeader(PacketType::PACKET_RESPONSE, CommandCode::CMD_CREATE_CHANNEL,
-                        StatusCode::STATUS_ERROR_BAD_REQUEST, 0);
-        _clientHandler.get().send(fd, response, nullptr);
-        return;
+        return _sendError(fd, CommandCode::CMD_CREATE_CHANNEL, StatusCode::STATUS_ERROR_BAD_REQUEST);
     }
 
     req_create_channel_t request{};
@@ -101,69 +98,97 @@ void CommandHandler::_handleCreateChannel(const int fd,
     const std::string description = ch_helpers::toStdString(request.description);
 
     if (!_dataStore.get().findTeamById(teamUuid).has_value()) {
-        const auto response =
-            _makeHeader(PacketType::PACKET_RESPONSE, CommandCode::CMD_CREATE_CHANNEL,
-                        StatusCode::STATUS_ERROR_NOT_FOUND, 0);
-        _clientHandler.get().send(fd, response, nullptr);
+        return _sendError(fd, CommandCode::CMD_CREATE_CHANNEL, StatusCode::STATUS_ERROR_NOT_FOUND);
+    }
+    if (!_requireSubscribed(fd, CommandCode::CMD_CREATE_CHANNEL, teamUuid)) {
         return;
     }
-
-    const std::string& userUuid = _fdToUuid.at(fd);
-    if (!_dataStore.get().isInTeam(userUuid, teamUuid)) {
-        const auto response =
-            _makeHeader(PacketType::PACKET_RESPONSE, CommandCode::CMD_CREATE_CHANNEL,
-                        StatusCode::STATUS_ERROR_NOT_SUBSCRIBED, 0);
-        _clientHandler.get().send(fd, response, nullptr);
-        return;
-    }
-
     if (_dataStore.get().findChannelByName(name, teamUuid).has_value()) {
-        const auto response =
-            _makeHeader(PacketType::PACKET_RESPONSE, CommandCode::CMD_CREATE_CHANNEL,
-                        StatusCode::STATUS_ERROR_ALREADY_EXISTS, 0);
-        _clientHandler.get().send(fd, response, nullptr);
-        return;
+        return _sendError(fd, CommandCode::CMD_CREATE_CHANNEL, StatusCode::STATUS_ERROR_ALREADY_EXISTS);
     }
 
-    uuid_t rawUuid;
-    std::array<char, UUID_LENGTH> uuidBuffer{};
-    uuid_generate(&rawUuid[0]);
-    uuid_unparse_lower(&rawUuid[0], uuidBuffer.data());
-
-    Channel newChannel{};
-    newChannel.uuid = uuidBuffer.data();
-    newChannel.team_uuid = teamUuid;
-    newChannel.name = name;
-    newChannel.description = description;
+    Channel newChannel{_generateUuid(), teamUuid, name, description, {}};
     _dataStore.get().addChannel(newChannel);
-
     server_event_channel_created(teamUuid.c_str(), newChannel.uuid.c_str(), newChannel.name.c_str());
 
-    resp_channel_t responsePayload{};
-    ch_helpers::copyToFixedBuffer(responsePayload.uuid, newChannel.uuid);
-    ch_helpers::copyToFixedBuffer(responsePayload.name, newChannel.name);
-    ch_helpers::copyToFixedBuffer(responsePayload.description, newChannel.description);
+    const auto respPayload = _buildChannelPayload(newChannel);
+    const auto response = _makeHeader(PacketType::PACKET_RESPONSE, CommandCode::CMD_CREATE_CHANNEL,
+                                      StatusCode::STATUS_OK, sizeof(resp_channel_t));
+    _clientHandler.get().send(fd, response, &respPayload);
 
-    const auto response =
-        _makeHeader(PacketType::PACKET_RESPONSE, CommandCode::CMD_CREATE_CHANNEL,
-                    StatusCode::STATUS_OK, sizeof(resp_channel_t));
-    _clientHandler.get().send(fd, response, &responsePayload);
-
-    evt_channel_created_t eventPayload{};
-    ch_helpers::copyToFixedBuffer(eventPayload.team_uuid, teamUuid);
-    ch_helpers::copyToFixedBuffer(eventPayload.uuid, newChannel.uuid);
-    ch_helpers::copyToFixedBuffer(eventPayload.name, newChannel.name);
-    ch_helpers::copyToFixedBuffer(eventPayload.description, newChannel.description);
-
-    const auto eventHeader =
-        _makeHeader(PacketType::PACKET_EVENT, CommandCode::EVT_CHANNEL_CREATED,
-                    StatusCode::STATUS_OK, sizeof(evt_channel_created_t));
+    const auto eventPayload = _buildChannelEvent(newChannel);
+    const auto eventHeader = _makeHeader(PacketType::PACKET_EVENT, CommandCode::EVT_CHANNEL_CREATED,
+                                         StatusCode::STATUS_OK, sizeof(evt_channel_created_t));
     _broadcastToTeamSubscribers(fd, teamUuid, eventHeader, &eventPayload);
 }
 
+static resp_thread_t _buildThreadPayload(const Thread& thread) {
+    resp_thread_t p{};
+    ch_helpers::copyToFixedBuffer(p.uuid, thread.uuid);
+    ch_helpers::copyToFixedBuffer(p.creator_uuid, thread.creator_uuid);
+    p.timestamp = Socket::hostToNetwork64(static_cast<uint64_t>(thread.timestamp));
+    ch_helpers::copyToFixedBuffer(p.title, thread.title);
+    ch_helpers::copyToFixedBuffer(p.body, thread.body);
+    return p;
+}
+
+static evt_thread_created_t _buildThreadEvent(const Thread& thread,
+                                               const std::string& teamUuid) {
+    evt_thread_created_t e{};
+    ch_helpers::copyToFixedBuffer(e.team_uuid, teamUuid);
+    ch_helpers::copyToFixedBuffer(e.channel_uuid, thread.channel_uuid);
+    ch_helpers::copyToFixedBuffer(e.uuid, thread.uuid);
+    ch_helpers::copyToFixedBuffer(e.creator_uuid, thread.creator_uuid);
+    e.timestamp = Socket::hostToNetwork64(static_cast<uint64_t>(thread.timestamp));
+    ch_helpers::copyToFixedBuffer(e.title, thread.title);
+    ch_helpers::copyToFixedBuffer(e.body, thread.body);
+    return e;
+}
+
 void CommandHandler::_handleCreateThread(const int fd, const uint8_t* payload) {
-    (void)fd;
-    (void)payload;
+    if (payload == nullptr) {
+        return _sendError(fd, CommandCode::CMD_CREATE_THREAD, StatusCode::STATUS_ERROR_BAD_REQUEST);
+    }
+
+    req_create_thread_t request{};
+    std::memcpy(&request, payload, sizeof(request));
+    const std::string teamUuid = ch_helpers::toStdString(request.team_uuid);
+    const std::string channelUuid = ch_helpers::toStdString(request.channel_uuid);
+    const std::string title = ch_helpers::toStdString(request.title);
+    const std::string body = ch_helpers::toStdString(request.body);
+
+    if (!_dataStore.get().findTeamById(teamUuid).has_value()) {
+        return _sendError(fd, CommandCode::CMD_CREATE_THREAD, StatusCode::STATUS_ERROR_NOT_FOUND);
+    }
+    if (!_dataStore.get().isChannelInTeam(channelUuid, teamUuid)) {
+        return _sendError(fd, CommandCode::CMD_CREATE_THREAD, StatusCode::STATUS_ERROR_NOT_FOUND);
+    }
+    if (!_requireSubscribed(fd, CommandCode::CMD_CREATE_THREAD, teamUuid)) {
+        return;
+    }
+
+    const auto threads = _dataStore.get().getThreadsByChannel(channelUuid);
+    const bool titleExists = std::any_of(threads.begin(), threads.end(),
+        [&title](const auto& t) { return t.get().title == title; });
+    if (titleExists) {
+        return _sendError(fd, CommandCode::CMD_CREATE_THREAD, StatusCode::STATUS_ERROR_ALREADY_EXISTS);
+    }
+
+    Thread newThread{_generateUuid(), channelUuid, _fdToUuid.at(fd), title, body, time(nullptr), {}};
+    _dataStore.get().addThread(newThread);
+    server_event_thread_created(channelUuid.c_str(), newThread.uuid.c_str(),
+                                newThread.creator_uuid.c_str(), newThread.title.c_str(),
+                                newThread.body.c_str());
+
+    const auto respPayload = _buildThreadPayload(newThread);
+    const auto response = _makeHeader(PacketType::PACKET_RESPONSE, CommandCode::CMD_CREATE_THREAD,
+                                      StatusCode::STATUS_OK, sizeof(resp_thread_t));
+    _clientHandler.get().send(fd, response, &respPayload);
+
+    const auto eventPayload = _buildThreadEvent(newThread, teamUuid);
+    const auto eventHeader = _makeHeader(PacketType::PACKET_EVENT, CommandCode::EVT_THREAD_CREATED,
+                                         StatusCode::STATUS_OK, sizeof(evt_thread_created_t));
+    _broadcastToTeamSubscribers(fd, teamUuid, eventHeader, &eventPayload);
 }
 
 void CommandHandler::_handleCreateReply(const int fd, const uint8_t* payload) {
