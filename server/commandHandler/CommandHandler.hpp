@@ -34,6 +34,9 @@ class CommandHandler {
     bool _requireLoggedIn(int fd, CommandCode cmd);
     void _broadcastToLoggedIn(int excludeFd, const mtp_header_t& header,
                               const void* payload);
+    void _broadcastToTeamSubscribers(int excludeFd, const std::string& teamUuid,
+                                     const mtp_header_t& header,
+                                     const void* payload);
     void _doLogout(int fd, bool sendResponse);
 
     void _handleLogin(int fd, const mtp_header_t& header,

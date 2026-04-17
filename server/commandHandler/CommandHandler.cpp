@@ -153,3 +153,17 @@ void CommandHandler::_broadcastToLoggedIn(const int excludeFd,
         _clientHandler.get().send(fd, header, payload);
     }
 }
+
+void CommandHandler::_broadcastToTeamSubscribers(const int excludeFd,
+                                                  const std::string& teamUuid,
+                                                  const mtp_header_t& header,
+                                                  const void* payload) {
+    for (const auto& [fd, userUuid] : _fdToUuid) {
+        if (fd == excludeFd) {
+            continue;
+        }
+        if (_dataStore.get().isInTeam(userUuid, teamUuid)) {
+            _clientHandler.get().send(fd, header, payload);
+        }
+    }
+}
