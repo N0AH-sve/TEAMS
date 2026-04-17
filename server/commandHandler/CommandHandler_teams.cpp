@@ -246,17 +246,170 @@ void CommandHandler::_handleListReplies(const int fd,
                               entries.empty() ? nullptr : entries.data());
 }
 
-void CommandHandler::_handleInfoTeam(const int fd, const uint8_t* payload) {
-    (void)fd;
-    (void)payload;
+void CommandHandler::_handleInfoTeam(const int fd,
+                                     const uint8_t* payload) const {
+    if (payload == nullptr) {
+        const auto response =
+            _makeHeader(PacketType::PACKET_RESPONSE, CommandCode::CMD_INFO_TEAM,
+                        StatusCode::STATUS_ERROR_BAD_REQUEST, 0);
+        _clientHandler.get().send(fd, response, nullptr);
+        return;
+    }
+
+    req_info_team_t request{};
+    std::memcpy(&request, payload, sizeof(request));
+    const std::string teamUuid = ch_helpers::toStdString(request.team_uuid);
+
+    const auto teamOpt = _dataStore.get().findTeamById(teamUuid);
+    if (!teamOpt.has_value()) {
+        const auto response =
+            _makeHeader(PacketType::PACKET_RESPONSE, CommandCode::CMD_INFO_TEAM,
+                        StatusCode::STATUS_ERROR_NOT_FOUND, 0);
+        _clientHandler.get().send(fd, response, nullptr);
+        return;
+    }
+
+    if (const auto& userUuid = _fdToUuid.at(fd);
+        !_dataStore.get().isInTeam(userUuid, teamUuid)) {
+        const auto response =
+            _makeHeader(PacketType::PACKET_RESPONSE, CommandCode::CMD_INFO_TEAM,
+                        StatusCode::STATUS_ERROR_NOT_SUBSCRIBED, 0);
+        _clientHandler.get().send(fd, response, nullptr);
+        return;
+    }
+
+    const auto& team = teamOpt->get();
+    resp_team_t info{};
+    ch_helpers::copyToFixedBuffer(info.uuid, team.uuid);
+    ch_helpers::copyToFixedBuffer(info.name, team.name);
+    ch_helpers::copyToFixedBuffer(info.description, team.description);
+
+    const auto response =
+        _makeHeader(PacketType::PACKET_RESPONSE, CommandCode::CMD_INFO_TEAM,
+                    StatusCode::STATUS_OK, sizeof(resp_team_t));
+    _clientHandler.get().send(fd, response, &info);
 }
 
-void CommandHandler::_handleInfoChannel(const int fd, const uint8_t* payload) {
-    (void)fd;
-    (void)payload;
+void CommandHandler::_handleInfoChannel(const int fd,
+                                        const uint8_t* payload) const {
+    if (payload == nullptr) {
+        const auto response = _makeHeader(
+            PacketType::PACKET_RESPONSE, CommandCode::CMD_INFO_CHANNEL,
+            StatusCode::STATUS_ERROR_BAD_REQUEST, 0);
+        _clientHandler.get().send(fd, response, nullptr);
+        return;
+    }
+
+    req_info_channel_t request{};
+    std::memcpy(&request, payload, sizeof(request));
+    const std::string teamUuid = ch_helpers::toStdString(request.team_uuid);
+    const std::string channelUuid =
+        ch_helpers::toStdString(request.channel_uuid);
+
+    if (const auto teamOpt = _dataStore.get().findTeamById(teamUuid);
+        !teamOpt.has_value()) {
+        const auto response = _makeHeader(
+            PacketType::PACKET_RESPONSE, CommandCode::CMD_INFO_CHANNEL,
+            StatusCode::STATUS_ERROR_NOT_FOUND, 0);
+        _clientHandler.get().send(fd, response, nullptr);
+        return;
+    }
+
+    if (const auto& userUuid = _fdToUuid.at(fd);
+        !_dataStore.get().isInTeam(userUuid, teamUuid)) {
+        const auto response = _makeHeader(
+            PacketType::PACKET_RESPONSE, CommandCode::CMD_INFO_CHANNEL,
+            StatusCode::STATUS_ERROR_NOT_SUBSCRIBED, 0);
+        _clientHandler.get().send(fd, response, nullptr);
+        return;
+    }
+
+    const auto channelOpt = _dataStore.get().findChannelById(channelUuid);
+    if (!channelOpt.has_value() || channelOpt->get().team_uuid != teamUuid) {
+        const auto response = _makeHeader(
+            PacketType::PACKET_RESPONSE, CommandCode::CMD_INFO_CHANNEL,
+            StatusCode::STATUS_ERROR_NOT_FOUND, 0);
+        _clientHandler.get().send(fd, response, nullptr);
+        return;
+    }
+
+    const auto& channel = channelOpt->get();
+    resp_channel_t info{};
+    ch_helpers::copyToFixedBuffer(info.uuid, channel.uuid);
+    ch_helpers::copyToFixedBuffer(info.name, channel.name);
+    ch_helpers::copyToFixedBuffer(info.description, channel.description);
+
+    const auto response =
+        _makeHeader(PacketType::PACKET_RESPONSE, CommandCode::CMD_INFO_CHANNEL,
+                    StatusCode::STATUS_OK, sizeof(resp_channel_t));
+    _clientHandler.get().send(fd, response, &info);
 }
 
-void CommandHandler::_handleInfoThread(const int fd, const uint8_t* payload) {
-    (void)fd;
-    (void)payload;
+void CommandHandler::_handleInfoThread(const int fd,
+                                       const uint8_t* payload) const {
+    if (payload == nullptr) {
+        const auto response = _makeHeader(
+            PacketType::PACKET_RESPONSE, CommandCode::CMD_INFO_THREAD,
+            StatusCode::STATUS_ERROR_BAD_REQUEST, 0);
+        _clientHandler.get().send(fd, response, nullptr);
+        return;
+    }
+
+    req_info_thread_t request{};
+    std::memcpy(&request, payload, sizeof(request));
+    const std::string teamUuid = ch_helpers::toStdString(request.team_uuid);
+    const std::string channelUuid =
+        ch_helpers::toStdString(request.channel_uuid);
+    const std::string threadUuid = ch_helpers::toStdString(request.thread_uuid);
+
+    if (const auto teamOpt = _dataStore.get().findTeamById(teamUuid);
+        !teamOpt.has_value()) {
+        const auto response = _makeHeader(
+            PacketType::PACKET_RESPONSE, CommandCode::CMD_INFO_THREAD,
+            StatusCode::STATUS_ERROR_NOT_FOUND, 0);
+        _clientHandler.get().send(fd, response, nullptr);
+        return;
+    }
+
+    if (const auto& userUuid = _fdToUuid.at(fd);
+        !_dataStore.get().isInTeam(userUuid, teamUuid)) {
+        const auto response = _makeHeader(
+            PacketType::PACKET_RESPONSE, CommandCode::CMD_INFO_THREAD,
+            StatusCode::STATUS_ERROR_NOT_SUBSCRIBED, 0);
+        _clientHandler.get().send(fd, response, nullptr);
+        return;
+    }
+
+    const auto channelOpt = _dataStore.get().findChannelById(channelUuid);
+    if (!channelOpt.has_value() || channelOpt->get().team_uuid != teamUuid) {
+        const auto response = _makeHeader(
+            PacketType::PACKET_RESPONSE, CommandCode::CMD_INFO_THREAD,
+            StatusCode::STATUS_ERROR_NOT_FOUND, 0);
+        _clientHandler.get().send(fd, response, nullptr);
+        return;
+    }
+
+    const auto threadOpt = _dataStore.get().findThreadById(threadUuid);
+    if (!threadOpt.has_value() ||
+        threadOpt->get().channel_uuid != channelUuid) {
+        const auto response = _makeHeader(
+            PacketType::PACKET_RESPONSE, CommandCode::CMD_INFO_THREAD,
+            StatusCode::STATUS_ERROR_NOT_FOUND, 0);
+        _clientHandler.get().send(fd, response, nullptr);
+        return;
+    }
+
+    const auto& thread = threadOpt->get();
+    resp_thread_t info{};
+    ch_helpers::copyToFixedBuffer(info.uuid, thread.uuid);
+    ch_helpers::copyToFixedBuffer(info.creator_uuid, thread.creator_uuid);
+    info.timestamp =
+        Socket::hostToNetwork64(static_cast<uint64_t>(thread.timestamp));
+    ch_helpers::copyToFixedBuffer(info.title, thread.title);
+    ch_helpers::copyToFixedBuffer(info.body, thread.body);
+
+    const auto response =
+        _makeHeader(PacketType::PACKET_RESPONSE, CommandCode::CMD_INFO_THREAD,
+                    StatusCode::STATUS_OK, sizeof(resp_thread_t));
+    _clientHandler.get().send(fd, response, &info);
 }

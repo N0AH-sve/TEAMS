@@ -56,7 +56,7 @@ class CommandHandler {
     void _handleListThreads(int fd, const uint8_t* payload) const;
     void _handleListReplies(int fd, const uint8_t* payload) const;
     void _handleInfoUser(int fd);
-    void _handleInfoTeam(int fd, const uint8_t* payload);
-    void _handleInfoChannel(int fd, const uint8_t* payload);
-    void _handleInfoThread(int fd, const uint8_t* payload);
+    void _handleInfoTeam(int fd, const uint8_t* payload) const;
+    void _handleInfoChannel(int fd, const uint8_t* payload) const;
+    void _handleInfoThread(int fd, const uint8_t* payload) const;
 };
