@@ -1,5 +1,9 @@
 #include "CommandHandler.hpp"
 
+#include <uuid/uuid.h>
+
+#include <array>
+
 #include "../clientHandler/ClientHandler.hpp"
 #include "DataStore.hpp"
 #include "Protocol.hpp"
@@ -140,6 +144,29 @@ bool CommandHandler::_requireLoggedIn(const int fd, const CommandCode cmd) {
         _makeHeader(PacketType::PACKET_RESPONSE, cmd,
                     StatusCode::STATUS_ERROR_NOT_LOGGED_IN, 0);
     _clientHandler.get().send(fd, response, nullptr);
+    return false;
+}
+
+void CommandHandler::_sendError(const int fd, const CommandCode cmd,
+                                const StatusCode status) {
+    const auto response = _makeHeader(PacketType::PACKET_RESPONSE, cmd, status, 0);
+    _clientHandler.get().send(fd, response, nullptr);
+}
+
+std::string CommandHandler::_generateUuid() {
+    uuid_t rawUuid;
+    std::array<char, UUID_LENGTH> buf{};
+    uuid_generate(&rawUuid[0]);
+    uuid_unparse_lower(&rawUuid[0], buf.data());
+    return {buf.data()};
+}
+
+bool CommandHandler::_requireSubscribed(const int fd, const CommandCode cmd,
+                                        const std::string& teamUuid) {
+    if (_dataStore.get().isInTeam(_fdToUuid.at(fd), teamUuid)) {
+        return true;
+    }
+    _sendError(fd, cmd, StatusCode::STATUS_ERROR_NOT_SUBSCRIBED);
     return false;
 }
 
