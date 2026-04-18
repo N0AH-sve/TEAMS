@@ -149,7 +149,8 @@ bool CommandHandler::_requireLoggedIn(const int fd, const CommandCode cmd) {
 
 void CommandHandler::_sendError(const int fd, const CommandCode cmd,
                                 const StatusCode status) {
-    const auto response = _makeHeader(PacketType::PACKET_RESPONSE, cmd, status, 0);
+    const auto response =
+        _makeHeader(PacketType::PACKET_RESPONSE, cmd, status, 0);
     _clientHandler.get().send(fd, response, nullptr);
 }
 
@@ -182,9 +183,9 @@ void CommandHandler::_broadcastToLoggedIn(const int excludeFd,
 }
 
 void CommandHandler::_broadcastToTeamSubscribers(const int excludeFd,
-                                                  const std::string& teamUuid,
-                                                  const mtp_header_t& header,
-                                                  const void* payload) {
+                                                 const std::string& teamUuid,
+                                                 const mtp_header_t& header,
+                                                 const void* payload) {
     for (const auto& [fd, userUuid] : _fdToUuid) {
         if (fd == excludeFd) {
             continue;

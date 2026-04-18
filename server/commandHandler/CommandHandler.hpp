@@ -32,7 +32,8 @@ class CommandHandler {
     static mtp_header_t _makeHeader(PacketType packetType, CommandCode command,
                                     StatusCode status, uint32_t payloadLength);
     bool _requireLoggedIn(int fd, CommandCode cmd);
-    bool _requireSubscribed(int fd, CommandCode cmd, const std::string& teamUuid);
+    bool _requireSubscribed(int fd, CommandCode cmd,
+                            const std::string& teamUuid);
     void _sendError(int fd, CommandCode cmd, StatusCode status);
     static std::string _generateUuid();
     void _broadcastToLoggedIn(int excludeFd, const mtp_header_t& header,
