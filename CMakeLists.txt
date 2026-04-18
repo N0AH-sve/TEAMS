@@ -17,6 +17,11 @@ include_directories(common)
 
 set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,-rpath,'$ORIGIN/libs/myteams'")
 
+option(BUILD_TESTING "Build test targets" OFF)
+
 add_subdirectory(server)
 add_subdirectory(client)
-add_subdirectory(tests)
+
+if(BUILD_TESTING)
+    add_subdirectory(tests)
+endif()
