@@ -1,7 +1,8 @@
 #include <algorithm>
+#include <cstdint>
 #include <cstring>
 #include <ctime>
-#include <ranges>
+#include <string>
 
 #include "../clientHandler/ClientHandler.hpp"
 #include "Channel.hpp"
