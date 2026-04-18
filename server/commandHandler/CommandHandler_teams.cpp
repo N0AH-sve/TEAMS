@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cstring>
 #include <ctime>
+#include <ranges>
 
 #include "../clientHandler/ClientHandler.hpp"
 #include "Channel.hpp"
@@ -44,7 +45,9 @@ static resp_team_t _buildTeamPayload(const Team& team) {
 
 void CommandHandler::_handleCreateTeam(const int fd, const uint8_t* payload) {
     if (payload == nullptr) {
-        return _sendError(fd, CommandCode::CMD_CREATE_TEAM, StatusCode::STATUS_ERROR_BAD_REQUEST);
+        _sendError(fd, CommandCode::CMD_CREATE_TEAM,
+                   StatusCode::STATUS_ERROR_BAD_REQUEST);
+        return;
     }
 
     req_create_team_t request{};
@@ -53,10 +56,16 @@ void CommandHandler::_handleCreateTeam(const int fd, const uint8_t* payload) {
     const std::string description = ch_helpers::toStdString(request.description);
 
     if (_dataStore.get().findTeamByName(name).has_value()) {
-        return _sendError(fd, CommandCode::CMD_CREATE_TEAM, StatusCode::STATUS_ERROR_ALREADY_EXISTS);
+        _sendError(fd, CommandCode::CMD_CREATE_TEAM,
+                   StatusCode::STATUS_ERROR_ALREADY_EXISTS);
+        return;
     }
 
-    Team newTeam{_generateUuid(), name, description, {}, {}};
+    const Team newTeam{.uuid = _generateUuid(),
+                       .name = name,
+                       .description = description,
+                       .user_uuids = {},
+                       .channel_uuids = {}};
     _dataStore.get().addTeam(newTeam);
     server_event_team_created(newTeam.uuid.c_str(), newTeam.name.c_str(), _fdToUuid.at(fd).c_str());
 
@@ -89,7 +98,9 @@ static evt_channel_created_t _buildChannelEvent(const Channel& channel) {
 
 void CommandHandler::_handleCreateChannel(const int fd, const uint8_t* payload) {
     if (payload == nullptr) {
-        return _sendError(fd, CommandCode::CMD_CREATE_CHANNEL, StatusCode::STATUS_ERROR_BAD_REQUEST);
+        _sendError(fd, CommandCode::CMD_CREATE_CHANNEL,
+                   StatusCode::STATUS_ERROR_BAD_REQUEST);
+        return;
     }
 
     req_create_channel_t request{};
@@ -99,16 +110,24 @@ void CommandHandler::_handleCreateChannel(const int fd, const uint8_t* payload) 
     const std::string description = ch_helpers::toStdString(request.description);
 
     if (!_dataStore.get().findTeamById(teamUuid).has_value()) {
-        return _sendError(fd, CommandCode::CMD_CREATE_CHANNEL, StatusCode::STATUS_ERROR_NOT_FOUND);
+        _sendError(fd, CommandCode::CMD_CREATE_CHANNEL,
+                   StatusCode::STATUS_ERROR_NOT_FOUND);
+        return;
     }
     if (!_requireSubscribed(fd, CommandCode::CMD_CREATE_CHANNEL, teamUuid)) {
         return;
     }
     if (_dataStore.get().findChannelByName(name, teamUuid).has_value()) {
-        return _sendError(fd, CommandCode::CMD_CREATE_CHANNEL, StatusCode::STATUS_ERROR_ALREADY_EXISTS);
+        _sendError(fd, CommandCode::CMD_CREATE_CHANNEL,
+                   StatusCode::STATUS_ERROR_ALREADY_EXISTS);
+        return;
     }
 
-    Channel newChannel{_generateUuid(), teamUuid, name, description, {}};
+    const Channel newChannel{.uuid = _generateUuid(),
+                             .team_uuid = teamUuid,
+                             .name = name,
+                             .description = description,
+                             .thread_uuids = {}};
     _dataStore.get().addChannel(newChannel);
     server_event_channel_created(teamUuid.c_str(), newChannel.uuid.c_str(), newChannel.name.c_str());
 
@@ -148,7 +167,9 @@ static evt_thread_created_t _buildThreadEvent(const Thread& thread,
 
 void CommandHandler::_handleCreateThread(const int fd, const uint8_t* payload) {
     if (payload == nullptr) {
-        return _sendError(fd, CommandCode::CMD_CREATE_THREAD, StatusCode::STATUS_ERROR_BAD_REQUEST);
+        _sendError(fd, CommandCode::CMD_CREATE_THREAD,
+                   StatusCode::STATUS_ERROR_BAD_REQUEST);
+        return;
     }
 
     req_create_thread_t request{};
@@ -159,23 +180,37 @@ void CommandHandler::_handleCreateThread(const int fd, const uint8_t* payload) {
     const std::string body = ch_helpers::toStdString(request.body);
 
     if (!_dataStore.get().findTeamById(teamUuid).has_value()) {
-        return _sendError(fd, CommandCode::CMD_CREATE_THREAD, StatusCode::STATUS_ERROR_NOT_FOUND);
+        _sendError(fd, CommandCode::CMD_CREATE_THREAD,
+                   StatusCode::STATUS_ERROR_NOT_FOUND);
+        return;
     }
     if (!_dataStore.get().isChannelInTeam(channelUuid, teamUuid)) {
-        return _sendError(fd, CommandCode::CMD_CREATE_THREAD, StatusCode::STATUS_ERROR_NOT_FOUND);
+        _sendError(fd, CommandCode::CMD_CREATE_THREAD,
+                   StatusCode::STATUS_ERROR_NOT_FOUND);
+        return;
     }
     if (!_requireSubscribed(fd, CommandCode::CMD_CREATE_THREAD, teamUuid)) {
         return;
     }
 
     const auto threads = _dataStore.get().getThreadsByChannel(channelUuid);
-    const bool titleExists = std::any_of(threads.begin(), threads.end(),
-        [&title](const auto& t) { return t.get().title == title; });
+    const bool titleExists =
+        std::ranges::any_of(threads, [&title](const auto& t) {
+            return t.get().title == title;
+        });
     if (titleExists) {
-        return _sendError(fd, CommandCode::CMD_CREATE_THREAD, StatusCode::STATUS_ERROR_ALREADY_EXISTS);
+        _sendError(fd, CommandCode::CMD_CREATE_THREAD,
+                   StatusCode::STATUS_ERROR_ALREADY_EXISTS);
+        return;
     }
 
-    Thread newThread{_generateUuid(), channelUuid, _fdToUuid.at(fd), title, body, time(nullptr), {}};
+    const Thread newThread{.uuid = _generateUuid(),
+                           .channel_uuid = channelUuid,
+                           .creator_uuid = _fdToUuid.at(fd),
+                           .title = title,
+                           .body = body,
+                           .timestamp = time(nullptr),
+                           .reply_ids = {}};
     _dataStore.get().addThread(newThread);
     server_event_thread_created(channelUuid.c_str(), newThread.uuid.c_str(),
                                 newThread.creator_uuid.c_str(), newThread.title.c_str(),
@@ -215,7 +250,9 @@ static evt_reply_created_t _buildReplyEvent(const Reply& reply,
 
 void CommandHandler::_handleCreateReply(const int fd, const uint8_t* payload) {
     if (payload == nullptr) {
-        return _sendError(fd, CommandCode::CMD_CREATE_REPLY, StatusCode::STATUS_ERROR_BAD_REQUEST);
+        _sendError(fd, CommandCode::CMD_CREATE_REPLY,
+                   StatusCode::STATUS_ERROR_BAD_REQUEST);
+        return;
     }
 
     req_create_reply_t request{};
@@ -226,20 +263,30 @@ void CommandHandler::_handleCreateReply(const int fd, const uint8_t* payload) {
     const std::string body = ch_helpers::toStdString(request.body);
 
     if (!_dataStore.get().findTeamById(teamUuid).has_value()) {
-        return _sendError(fd, CommandCode::CMD_CREATE_REPLY, StatusCode::STATUS_ERROR_NOT_FOUND);
+        _sendError(fd, CommandCode::CMD_CREATE_REPLY,
+                   StatusCode::STATUS_ERROR_NOT_FOUND);
+        return;
     }
     if (!_dataStore.get().isChannelInTeam(channelUuid, teamUuid)) {
-        return _sendError(fd, CommandCode::CMD_CREATE_REPLY, StatusCode::STATUS_ERROR_NOT_FOUND);
+        _sendError(fd, CommandCode::CMD_CREATE_REPLY,
+                   StatusCode::STATUS_ERROR_NOT_FOUND);
+        return;
     }
     const auto threadOpt = _dataStore.get().findThreadById(threadUuid);
     if (!threadOpt.has_value() || threadOpt->get().channel_uuid != channelUuid) {
-        return _sendError(fd, CommandCode::CMD_CREATE_REPLY, StatusCode::STATUS_ERROR_NOT_FOUND);
+        _sendError(fd, CommandCode::CMD_CREATE_REPLY,
+                   StatusCode::STATUS_ERROR_NOT_FOUND);
+        return;
     }
     if (!_requireSubscribed(fd, CommandCode::CMD_CREATE_REPLY, teamUuid)) {
         return;
     }
 
-    Reply newReply{_generateUuid(), threadUuid, _fdToUuid.at(fd), body, time(nullptr)};
+    const Reply newReply{.uuid = _generateUuid(),
+                         .thread_uuid = threadUuid,
+                         .user_uuid = _fdToUuid.at(fd),
+                         .body = body,
+                         .timestamp = time(nullptr)};
     _dataStore.get().addReply(newReply.uuid, newReply);
     server_event_reply_created(threadUuid.c_str(), newReply.user_uuid.c_str(), newReply.body.c_str());
 
