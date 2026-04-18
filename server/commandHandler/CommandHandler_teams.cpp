@@ -10,6 +10,7 @@
 #include "Protocol.hpp"
 #include "Socket.hpp"
 #include "Team.hpp"
+#include "Reply.hpp"
 #include "Thread.hpp"
 
 extern "C" {
@@ -191,9 +192,66 @@ void CommandHandler::_handleCreateThread(const int fd, const uint8_t* payload) {
     _broadcastToTeamSubscribers(fd, teamUuid, eventHeader, &eventPayload);
 }
 
+static resp_reply_t _buildReplyPayload(const Reply& reply) {
+    resp_reply_t p{};
+    ch_helpers::copyToFixedBuffer(p.uuid, reply.uuid);
+    ch_helpers::copyToFixedBuffer(p.creator_uuid, reply.user_uuid);
+    p.timestamp = Socket::hostToNetwork64(static_cast<uint64_t>(reply.timestamp));
+    ch_helpers::copyToFixedBuffer(p.body, reply.body);
+    return p;
+}
+
+static evt_reply_created_t _buildReplyEvent(const Reply& reply,
+                                             const std::string& teamUuid,
+                                             const std::string& channelUuid) {
+    evt_reply_created_t e{};
+    ch_helpers::copyToFixedBuffer(e.team_uuid, teamUuid);
+    ch_helpers::copyToFixedBuffer(e.channel_uuid, channelUuid);
+    ch_helpers::copyToFixedBuffer(e.thread_uuid, reply.thread_uuid);
+    ch_helpers::copyToFixedBuffer(e.creator_uuid, reply.user_uuid);
+    ch_helpers::copyToFixedBuffer(e.body, reply.body);
+    return e;
+}
+
 void CommandHandler::_handleCreateReply(const int fd, const uint8_t* payload) {
-    (void)fd;
-    (void)payload;
+    if (payload == nullptr) {
+        return _sendError(fd, CommandCode::CMD_CREATE_REPLY, StatusCode::STATUS_ERROR_BAD_REQUEST);
+    }
+
+    req_create_reply_t request{};
+    std::memcpy(&request, payload, sizeof(request));
+    const std::string teamUuid = ch_helpers::toStdString(request.team_uuid);
+    const std::string channelUuid = ch_helpers::toStdString(request.channel_uuid);
+    const std::string threadUuid = ch_helpers::toStdString(request.thread_uuid);
+    const std::string body = ch_helpers::toStdString(request.body);
+
+    if (!_dataStore.get().findTeamById(teamUuid).has_value()) {
+        return _sendError(fd, CommandCode::CMD_CREATE_REPLY, StatusCode::STATUS_ERROR_NOT_FOUND);
+    }
+    if (!_dataStore.get().isChannelInTeam(channelUuid, teamUuid)) {
+        return _sendError(fd, CommandCode::CMD_CREATE_REPLY, StatusCode::STATUS_ERROR_NOT_FOUND);
+    }
+    const auto threadOpt = _dataStore.get().findThreadById(threadUuid);
+    if (!threadOpt.has_value() || threadOpt->get().channel_uuid != channelUuid) {
+        return _sendError(fd, CommandCode::CMD_CREATE_REPLY, StatusCode::STATUS_ERROR_NOT_FOUND);
+    }
+    if (!_requireSubscribed(fd, CommandCode::CMD_CREATE_REPLY, teamUuid)) {
+        return;
+    }
+
+    Reply newReply{_generateUuid(), threadUuid, _fdToUuid.at(fd), body, time(nullptr)};
+    _dataStore.get().addReply(newReply.uuid, newReply);
+    server_event_reply_created(threadUuid.c_str(), newReply.user_uuid.c_str(), newReply.body.c_str());
+
+    const auto respPayload = _buildReplyPayload(newReply);
+    const auto response = _makeHeader(PacketType::PACKET_RESPONSE, CommandCode::CMD_CREATE_REPLY,
+                                      StatusCode::STATUS_OK, sizeof(resp_reply_t));
+    _clientHandler.get().send(fd, response, &respPayload);
+
+    const auto eventPayload = _buildReplyEvent(newReply, teamUuid, channelUuid);
+    const auto eventHeader = _makeHeader(PacketType::PACKET_EVENT, CommandCode::EVT_REPLY_CREATED,
+                                         StatusCode::STATUS_OK, sizeof(evt_reply_created_t));
+    _broadcastToTeamSubscribers(fd, teamUuid, eventHeader, &eventPayload);
 }
 
 void CommandHandler::_handleListTeams(const int fd) { (void)fd; }
