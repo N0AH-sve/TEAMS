@@ -350,7 +350,8 @@ void EventHandler::_onCreateReplyResponse(const mtp_header_t& header,
     const auto& resp = *reinterpret_cast<const resp_reply_t*>(payload);
     const auto ts =
         static_cast<time_t>(Socket::networkToHost64(resp.timestamp));
-    client_print_reply_created(resp.uuid, resp.creator_uuid, ts, resp.body);
+    client_print_reply_created(resp.thread_uuid, resp.creator_uuid, ts,
+                               resp.body);
 }
 
 void EventHandler::_onListTeamsResponse(const mtp_header_t& header,
@@ -404,8 +405,9 @@ void EventHandler::_onListRepliesResponse(const mtp_header_t& header,
     for (std::size_t i = 0; i < count; ++i) {
         const auto ts =
             static_cast<time_t>(Socket::networkToHost64(entries[i].timestamp));
-        client_thread_print_replies(entries[i].uuid, entries[i].creator_uuid,
-                                    ts, entries[i].body);
+        client_thread_print_replies(entries[i].thread_uuid,
+                                    entries[i].creator_uuid, ts,
+                                    entries[i].body);
     }
 }
 

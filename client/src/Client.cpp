@@ -19,7 +19,6 @@
 #include <stdexcept>
 
 #include "CommandParser.hpp"
-#include "EventHandler.hpp"
 
 namespace client {
 
@@ -127,8 +126,7 @@ void Client::_onSocketReadable() {
         }
         totalRead += static_cast<std::size_t>(n);
     }
-    EventHandler handler;
-    handler.handle(hostHeader, payloadLen > 0 ? payload.data() : nullptr);
+    _eventHandler.handle(hostHeader, payloadLen > 0 ? payload.data() : nullptr);
 }
 
 bool Client::_writeAll(const void* data, std::size_t len) const {

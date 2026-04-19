@@ -24,6 +24,15 @@ extern "C" {
 extern "C" {
 #include "logging_server.h"
 }
+
+static resp_team_t _buildTeamPayload(const Team& team) {
+    resp_team_t p{};
+    ch_helpers::copyToFixedBuffer(p.uuid, team.uuid);
+    ch_helpers::copyToFixedBuffer(p.name, team.name);
+    ch_helpers::copyToFixedBuffer(p.description, team.description);
+    return p;
+}
+
 void CommandHandler::_handleSubscribe(int fd, const uint8_t* payload) {
     req_subscribe_t req{};
     std::memcpy(&req, payload, sizeof(req));
@@ -38,10 +47,12 @@ void CommandHandler::_handleSubscribe(int fd, const uint8_t* payload) {
         return;
     }
     server_event_user_subscribed(teamUuid.c_str(), userUuid.c_str());
+    const auto teamOpt = _dataStore.get().findTeamById(teamUuid);
+    const auto respPayload = _buildTeamPayload(teamOpt->get());
     auto response =
         _makeHeader(PacketType::PACKET_RESPONSE, CommandCode::CMD_SUBSCRIBE,
-                    StatusCode::STATUS_OK, 0);
-    _clientHandler.get().send(fd, response, nullptr);
+                    StatusCode::STATUS_OK, sizeof(resp_team_t));
+    _clientHandler.get().send(fd, response, &respPayload);
 }
 
 void CommandHandler::_handleSubscribed(int fd, const mtp_header_t& header,
@@ -89,27 +100,27 @@ void CommandHandler::_handleUnsubscribe(int fd, const uint8_t* payload) {
 
     std::string teamUuid = ch_helpers::toStdString(req.team_uuid);
     const std::string& userUuid = _fdToUuid.at(fd);
-    if (!_dataStore.get().unsubscribeUserFromTeam(userUuid, teamUuid)) {
+    if (!_dataStore.get().findTeamById(teamUuid).has_value()) {
         auto response = _makeHeader(PacketType::PACKET_RESPONSE,
                                     CommandCode::CMD_UNSUBSCRIBE,
                                     StatusCode::STATUS_ERROR_NOT_FOUND, 0);
         _clientHandler.get().send(fd, response, nullptr);
         return;
     }
+    if (!_dataStore.get().unsubscribeUserFromTeam(userUuid, teamUuid)) {
+        auto response = _makeHeader(PacketType::PACKET_RESPONSE,
+                                    CommandCode::CMD_UNSUBSCRIBE,
+                                    StatusCode::STATUS_ERROR_NOT_SUBSCRIBED, 0);
+        _clientHandler.get().send(fd, response, nullptr);
+        return;
+    }
     server_event_user_unsubscribed(teamUuid.c_str(), userUuid.c_str());
-
+    const auto teamOpt = _dataStore.get().findTeamById(teamUuid);
+    const auto respPayload = _buildTeamPayload(teamOpt->get());
     auto response =
         _makeHeader(PacketType::PACKET_RESPONSE, CommandCode::CMD_UNSUBSCRIBE,
-                    StatusCode::STATUS_OK, 0);
-    _clientHandler.get().send(fd, response, nullptr);
-}
-
-static resp_team_t _buildTeamPayload(const Team& team) {
-    resp_team_t p{};
-    ch_helpers::copyToFixedBuffer(p.uuid, team.uuid);
-    ch_helpers::copyToFixedBuffer(p.name, team.name);
-    ch_helpers::copyToFixedBuffer(p.description, team.description);
-    return p;
+                    StatusCode::STATUS_OK, sizeof(resp_team_t));
+    _clientHandler.get().send(fd, response, &respPayload);
 }
 
 void CommandHandler::_handleCreateTeam(const int fd, const uint8_t* payload) {
@@ -312,6 +323,7 @@ void CommandHandler::_handleCreateThread(const int fd, const uint8_t* payload) {
 static resp_reply_t _buildReplyPayload(const Reply& reply) {
     resp_reply_t p{};
     ch_helpers::copyToFixedBuffer(p.uuid, reply.uuid);
+    ch_helpers::copyToFixedBuffer(p.thread_uuid, reply.thread_uuid);
     ch_helpers::copyToFixedBuffer(p.creator_uuid, reply.user_uuid);
     p.timestamp =
         Socket::hostToNetwork64(static_cast<uint64_t>(reply.timestamp));
@@ -570,14 +582,7 @@ void CommandHandler::_handleListReplies(const int fd,
     entries.reserve(replies.size());
 
     for (const auto& replyRef : replies) {
-        const auto& reply = replyRef.get();
-        resp_reply_t entry{};
-        ch_helpers::copyToFixedBuffer(entry.uuid, reply.uuid);
-        ch_helpers::copyToFixedBuffer(entry.creator_uuid, reply.user_uuid);
-        entry.timestamp =
-            Socket::hostToNetwork64(static_cast<uint64_t>(reply.timestamp));
-        ch_helpers::copyToFixedBuffer(entry.body, reply.body);
-        entries.push_back(entry);
+        entries.push_back(_buildReplyPayload(replyRef.get()));
     }
 
     const auto payloadLength =
