@@ -66,6 +66,7 @@ class DataStore {
     bool isChannelInTeam(const std::string& channelId,
                          const std::string& teamId);
 
+    std::vector<Team> getTeamsByUser(const std::string& userUuid) const;
     std::vector<std::reference_wrapper<User>> getUsersByTeam(
         const std::string& teamId);
     std::vector<std::reference_wrapper<Team>> getUserTeams(
