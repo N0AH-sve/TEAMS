@@ -2,14 +2,12 @@
 #include <cstdint>
 #include <cstring>
 #include <ctime>
+#include <ranges>
 #include <string>
+#include <vector>
 
 #include "../clientHandler/ClientHandler.hpp"
 #include "Channel.hpp"
-#include <cstring>
-#include <ranges>
-#include <vector>
-
 #include "CommandHandler.hpp"
 #include "CommandHandlerHelpers.hpp"
 #include "DataStore.hpp"
