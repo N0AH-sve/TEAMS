@@ -252,6 +252,22 @@ std::vector<std::reference_wrapper<User>> DataStore::getUsersByTeam(
     return teamUsers;
 }
 
+std::vector<Team> DataStore::getTeamsByUser(const std::string& userUuid) const {
+    std::vector<Team> subscribedTeams;
+    auto userOpt = const_cast<DataStore*>(this)->findUserById(userUuid);
+
+    if (!userOpt) {
+        return subscribedTeams;
+    }
+    for (const auto& teamUuid : userOpt->get().team_uuids) {
+        auto teamOpt = const_cast<DataStore*>(this)->findTeamById(teamUuid);
+        if (teamOpt) {
+            subscribedTeams.push_back(teamOpt->get());
+        }
+    }
+    return subscribedTeams;
+}
+
 std::vector<std::reference_wrapper<Team>> DataStore::getUserTeams(
     const std::string& userId) {
     std::vector<std::reference_wrapper<Team>> userTeams;

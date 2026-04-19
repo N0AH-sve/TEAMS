@@ -1,7 +1,6 @@
 #include "ClientHandler.hpp"
 
 #include <sys/types.h>
-#include <unistd.h>
 
 #include <span>
 #include <utility>
@@ -24,7 +23,10 @@ void ClientHandler::onConnect(Socket&& clientSocket) {
     _buffers[fd] = std::move(buffer);
 }
 
-void ClientHandler::onDisconnect(const int fd) { _buffers.erase(fd); }
+void ClientHandler::onDisconnect(const int fd) {
+    _commandHandler.onDisconnect(fd);
+    _buffers.erase(fd);
+}
 
 ReadStatus ClientHandler::onReadable(const int fd) {
     if (!_buffers.contains(fd)) {
@@ -62,6 +64,9 @@ WriteStatus ClientHandler::onWritable(const int fd) {
         return WriteStatus::ERROR;
     }
     auto& outgoingBuffer = _buffers[fd].outgoing;
+    if (outgoingBuffer.empty()) {
+        return WriteStatus::DONE;
+    }
     const auto& socket = _buffers[fd].socket;
 
     const ssize_t bytesWritten =
@@ -102,6 +107,23 @@ void ClientHandler::send(const int fd, const mtp_header_t& header,
     const std::span payloadSpan{payloadBytes, payloadLength};
     outgoingBuffer.insert(outgoingBuffer.end(), payloadSpan.begin(),
                           payloadSpan.end());
+}
+
+bool ClientHandler::hasPendingOutgoing(const int fd) const {
+    const auto it = _buffers.find(fd);
+    if (it == _buffers.end()) {
+        return false;
+    }
+    return !it->second.outgoing.empty();
+}
+
+std::vector<int> ClientHandler::getClientFds() const {
+    std::vector<int> fds;
+    fds.reserve(_buffers.size());
+    for (const auto& entry : _buffers) {
+        fds.push_back(entry.first);
+    }
+    return fds;
 }
 
 void ClientHandler::_processPacket(const int fd, const uint8_t* data) {

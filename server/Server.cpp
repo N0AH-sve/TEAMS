@@ -54,6 +54,8 @@ void Server::run() {
                 disconnectClient(fd);
             }
         }
+
+        syncClientPollEvents();
     }
     stop();
 }
@@ -86,4 +88,14 @@ void Server::acceptNewClient() {
 void Server::disconnectClient(const int fd) {
     _pollManager.removeFd(fd);
     _clientHandler.onDisconnect(fd);
+}
+
+void Server::syncClientPollEvents() {
+    for (const int fd : _clientHandler.getClientFds()) {
+        short events = POLLIN;
+        if (_clientHandler.hasPendingOutgoing(fd)) {
+            events |= POLLOUT;
+        }
+        _pollManager.updateFdEvents(fd, events);
+    }
 }

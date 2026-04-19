@@ -1,6 +1,7 @@
 #include "Socket.hpp"
 
 #include <arpa/inet.h>
+#include <endian.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -44,6 +45,21 @@ Socket Socket::createTcpIpv4() {
         throw makeError("Socket creation failed");
     }
     return Socket(fd);
+}
+
+void Socket::connect(const std::string& ip, uint16_t port) const {
+    sockaddr_in addr{};
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(port);
+
+    if (::inet_pton(AF_INET, ip.c_str(), &addr.sin_addr) <= 0) {
+        throw makeError("Invalid IP address");
+    }
+
+    if (::connect(_fd, reinterpret_cast<const sockaddr*>(&addr), sizeof(addr)) <
+        0) {
+        throw makeError(std::strerror(errno));
+    }
 }
 
 void Socket::setAddressForReuse(const bool enabled) const {
@@ -116,6 +132,10 @@ uint16_t Socket::networkToHost16(const uint16_t value) { return ntohs(value); }
 uint32_t Socket::hostToNetwork32(const uint32_t value) { return htonl(value); }
 
 uint32_t Socket::networkToHost32(const uint32_t value) { return ntohl(value); }
+
+uint64_t Socket::hostToNetwork64(const uint64_t value) { return htobe64(value); }
+
+uint64_t Socket::networkToHost64(const uint64_t value) { return be64toh(value); }
 
 bool Socket::parseIpv4(const std::string& ip, in_addr& outAddress) {
     return inet_pton(AF_INET, ip.c_str(), &outAddress) == 1;

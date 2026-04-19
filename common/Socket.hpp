@@ -26,6 +26,7 @@ class Socket {
 
     static Socket createTcpIpv4();
 
+    void connect(const std::string& ip, uint16_t port) const;
     void setAddressForReuse(bool enabled) const;
     void bind(const sockaddr_in& address) const;
     void listen(int backlog) const;
@@ -40,6 +41,8 @@ class Socket {
     static uint16_t networkToHost16(uint16_t value);
     static uint32_t hostToNetwork32(uint32_t value);
     static uint32_t networkToHost32(uint32_t value);
+    static uint64_t hostToNetwork64(uint64_t value);
+    static uint64_t networkToHost64(uint64_t value);
     static bool parseIpv4(const std::string& ip, in_addr& outAddress);
 
   private:
