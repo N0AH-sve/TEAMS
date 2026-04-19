@@ -16,6 +16,7 @@
 #include "CommandDispatcher.hpp"
 #include "CommandParser.hpp"
 #include "Context.hpp"
+#include "EventHandler.hpp"
 #include "Protocol.hpp"
 #include "Socket.hpp"
 
@@ -31,6 +32,7 @@ class Client {
   private:
     std::string _userUuid;
     Context _context;
+    EventHandler _eventHandler;
     std::string _input;
     std::vector<uint8_t> _writeBuffer;
     std::map<std::string, std::function<void()>> _factory;

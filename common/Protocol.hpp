@@ -218,6 +218,7 @@ struct resp_thread_t {
 // Reply entry
 struct resp_reply_t {
     char uuid[UUID_LENGTH];
+    char thread_uuid[UUID_LENGTH];
     char creator_uuid[UUID_LENGTH];
     uint64_t timestamp;
     char body[MAX_BODY_LENGTH];
