@@ -1,7 +1,6 @@
 #include "ClientHandler.hpp"
 
 #include <sys/types.h>
-#include <unistd.h>
 
 #include <span>
 #include <utility>
